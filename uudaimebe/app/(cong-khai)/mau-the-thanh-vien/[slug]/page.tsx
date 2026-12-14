@@ -3,7 +3,7 @@
 import Image from "next/image";
 import Link from "next/link";
 import { useParams } from "next/navigation";
-import { useEffect, useState } from "react";
+import { Suspense, useEffect, useState } from "react";
 import {
   ArrowLeft,
   CalendarDays,
@@ -220,8 +220,8 @@ function ErrorView({ message }: { message: string }) {
   );
 }
 
-/* MAIN PAGE */
-export default function MembershipTemplateDetailPage() {
+/* MAIN PAGE CONTENT */
+function MembershipTemplateDetailContent() {
   const params = useParams<{ slug: string }>();
   const slug = params.slug;
 
@@ -397,7 +397,7 @@ export default function MembershipTemplateDetailPage() {
               )}
             </div>
 
-            {/* IMAGE THUMBNAILS - HORIZONTAL */}
+            {/* IMAGE THUMBNAILS */}
             {galleryImages.length > 1 && (
               <div className="mt-3 flex snap-x snap-mandatory gap-3 overflow-x-auto pb-2 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
                 {galleryImages.map((image, index) => (
@@ -536,7 +536,7 @@ export default function MembershipTemplateDetailPage() {
           </section>
         )}
 
-        {/* PRODUCTS - HORIZONTAL CAROUSEL */}
+        {/* PRODUCTS */}
         <section className="mt-10 sm:mt-16">
           <div className="mb-5 flex items-end justify-between gap-3 sm:mb-7">
             <div className="min-w-0">
@@ -562,7 +562,6 @@ export default function MembershipTemplateDetailPage() {
 
           {products.length > 0 ? (
             <>
-              {/* HORIZONTAL SCROLL */}
               <div className="-mx-4 overflow-x-auto px-4 pb-4 snap-x snap-mandatory [scrollbar-width:none] [&::-webkit-scrollbar]:hidden sm:mx-0 sm:px-0">
                 <div className="flex w-max gap-3 sm:gap-4">
                   {products.map((product, index) => (
@@ -575,7 +574,6 @@ export default function MembershipTemplateDetailPage() {
                 </div>
               </div>
 
-              {/* TOTAL */}
               <div className="mt-3 flex items-center justify-between gap-3 rounded-2xl border border-pink-100 bg-white p-3.5 sm:mt-5 sm:p-5">
                 <div className="flex min-w-0 items-center gap-3">
                   <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-pink-50 sm:h-11 sm:w-11">
@@ -624,5 +622,14 @@ export default function MembershipTemplateDetailPage() {
         </div>
       </div>
     </main>
+  );
+}
+
+/* MAIN PAGE - SUSPENSE */
+export default function MembershipTemplateDetailPage() {
+  return (
+    <Suspense fallback={<LoadingView />}>
+      <MembershipTemplateDetailContent />
+    </Suspense>
   );
 }
