@@ -8,8 +8,6 @@ interface RouteContext {
   }>;
 }
 
-export const dynamic = "force-dynamic";
-
 /**
  * GET: Lấy chi tiết sản phẩm theo slug
  */
