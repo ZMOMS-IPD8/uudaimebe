@@ -13,7 +13,7 @@ export function HomeHeader() {
         <Link href="/" className="flex shrink-0 items-center gap-2.5">
           <div className="relative h-11 w-11 overflow-hidden rounded-xl">
             <Image
-              src="/logo-CDB.png"
+              src="/logo-cdb.png"
               alt="Logo Cộng Đồng Bầu"
               fill
               sizes="44px"
