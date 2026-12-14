@@ -1,0 +1,48 @@
+import { NextResponse } from "next/server";
+import { getCurrentAccount } from "@/lib/auth/session";
+
+export async function GET() {
+  try {
+    const account = await getCurrentAccount();
+
+    if (!account || account.vai_tro !== "admin") {
+      return NextResponse.json(
+        {
+          success: false,
+          message: "Chưa đăng nhập hoặc không có quyền Admin",
+        },
+        {
+          status: 401,
+          headers: { "Cache-Control": "no-store" },
+        },
+      );
+    }
+
+    return NextResponse.json(
+      {
+        success: true,
+        account: {
+          id: account.id,
+          hoTen: account.ho_ten,
+          email: account.email,
+          vaiTro: account.vai_tro,
+        },
+      },
+      {
+        headers: {
+          "Cache-Control": "no-store",
+        },
+      },
+    );
+  } catch (error) {
+    console.error("[ADMIN ME]", error);
+
+    return NextResponse.json(
+      {
+        success: false,
+        message: "Không thể kiểm tra phiên đăng nhập",
+      },
+      { status: 500 },
+    );
+  }
+}
