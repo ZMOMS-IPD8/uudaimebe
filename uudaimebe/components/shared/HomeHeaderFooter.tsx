@@ -183,7 +183,7 @@ export function HomeFooter() {
           <Link href="/" className="flex items-center gap-3">
             <div className="relative h-12 w-12 overflow-hidden rounded-xl bg-white p-1">
               <Image
-                src="/logo-CDB.png"
+                src="/logo-cdb.png"
                 alt="Cộng Đồng Bầu"
                 fill
                 sizes="48px"
