@@ -9,8 +9,7 @@ interface MembershipTemplateCardProps {
   index: number;
 }
 
-const ZALO_OA_URL =
-  process.env.NEXT_PUBLIC_ZMOMS_ZALO_OA_URL || "https://zalo.me";
+const ZALO_OA_URL = process.env.ZALO_GROUP_ACTIVATE || "https://zalo.me";
 
 function parsePrice(value: string | number | null | undefined): number | null {
   if (value === null || value === undefined || value === "") {

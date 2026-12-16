@@ -17,29 +17,28 @@ export default function MembershipCardHero() {
         <div className="flex justify-center">
           <span className="inline-flex items-center justify-center gap-2 rounded-full border border-pink-200 bg-pink-50 px-4 py-2 text-xs font-bold tracking-widest text-[#D7407A]">
             <Heart size={14} />
-            ƯU ĐÃI MẸ BÉ
+            CỘNG ĐỒNG BẦU
           </span>
         </div>
 
         <h1 className="mx-auto mt-6 max-w-3xl text-center text-3xl font-extrabold leading-tight tracking-tight text-[#28202A] sm:text-4xl lg:text-5xl">
-          Khám phá các mẫu thẻ{" "}
-          <span className="text-[#D7407A]">thành viên</span>
+          Thẻ thành viên <span className="text-[#D7407A]">Cộng Đồng Bầu</span>
           <br className="hidden sm:block" />
-          dành cho mẹ và bé
+          Đặc quyền dành riêng cho mẹ và bé
         </h1>
 
         <div className="mx-auto mt-5 w-full max-w-2xl">
           <p className="text-center text-sm leading-7 text-text-secondary sm:text-base">
-            Đồng hành cùng mẹ trong hành trình chăm sóc và nuôi dưỡng bé yêu.
-            Khám phá các mẫu thẻ thành viên với những ưu đãi, sản phẩm và quyền
-            lợi thiết thực dành riêng cho gia đình.
+            Tham gia Cộng Đồng Bầu để kết nối, chia sẻ hành trình làm mẹ và khám
+            phá những chương trình ưu đãi, quà tặng cùng quyền lợi thiết thực
+            dành riêng cho mẹ và bé.
           </p>
         </div>
 
         <div className="mx-auto mt-8 flex w-full max-w-4xl flex-wrap items-center justify-center gap-x-6 gap-y-4 text-sm text-slate-500">
           <div className="inline-flex items-center justify-center gap-2">
             <CheckCircle2 size={17} className="shrink-0 text-[#D7407A]" />
-            <span>Ưu đãi dành riêng cho hội viên</span>
+            <span>Đặc quyền dành riêng cho hội viên</span>
           </div>
 
           <div className="inline-flex items-center justify-center gap-2">

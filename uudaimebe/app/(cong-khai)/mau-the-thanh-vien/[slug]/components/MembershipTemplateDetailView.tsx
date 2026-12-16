@@ -28,8 +28,7 @@ interface Props {
   onRetry?: () => void;
 }
 
-const CONTACT_URL =
-  process.env.NEXT_PUBLIC_COMMUNITY_CONTACT_URL || "https://zalo.me";
+const CONTACT_URL = process.env.ZALO_GROUP_ACTIVATE || "https://zalo.me";
 
 const DEFAULT_TEMPLATE_NAME = "Thẻ thành viên Cộng Đồng Bầu";
 
