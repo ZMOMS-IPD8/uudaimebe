@@ -1,6 +1,9 @@
+"use client";
+
 import Image from "next/image";
 import Link from "next/link";
-import { ArrowRight, Gift, MessageCircle } from "lucide-react";
+import { useState } from "react";
+import { ArrowRight, Gift, MessageCircle, Play } from "lucide-react";
 
 import type { MembershipTemplate } from "../types/membershipTemplate.types";
 
@@ -9,7 +12,14 @@ interface MembershipTemplateCardProps {
   index: number;
 }
 
-const ZALO_OA_URL = process.env.ZALO_GROUP_ACTIVATE || "https://zalo.me";
+type MediaInfo = {
+  type: "image" | "youtube" | "unknown";
+  url: string | null;
+  videoId: string | null;
+};
+
+const ZALO_OA_URL =
+  process.env.NEXT_PUBLIC_ZALO_GROUP_ACTIVATE || "https://zalo.me";
 
 function parsePrice(value: string | number | null | undefined): number | null {
   if (value === null || value === undefined || value === "") {
@@ -35,10 +45,74 @@ function formatCurrency(value: string | number | null | undefined): string {
   return `${new Intl.NumberFormat("vi-VN").format(amount)} ₫`;
 }
 
+function getMediaInfo(value: string | null | undefined): MediaInfo {
+  const unknown: MediaInfo = {
+    type: "unknown",
+    url: null,
+    videoId: null,
+  };
+
+  if (typeof value !== "string" || !value.trim()) {
+    return unknown;
+  }
+
+  try {
+    const parsed = new URL(value.trim());
+    const hostname = parsed.hostname.toLowerCase();
+
+    let videoId: string | null = null;
+
+    if (
+      [
+        "youtube.com",
+        "www.youtube.com",
+        "m.youtube.com",
+        "youtube-nocookie.com",
+        "www.youtube-nocookie.com",
+      ].includes(hostname)
+    ) {
+      videoId =
+        parsed.searchParams.get("v") ||
+        parsed.pathname.match(/^\/(?:embed|shorts|live)\/([^/?]+)/)?.[1] ||
+        null;
+    }
+
+    if (hostname === "youtu.be" || hostname === "www.youtu.be") {
+      videoId = parsed.pathname.split("/").filter(Boolean)[0] || null;
+    }
+
+    if (videoId) {
+      return {
+        type: "youtube",
+        url: `https://www.youtube-nocookie.com/embed/${encodeURIComponent(videoId)}`,
+        videoId,
+      };
+    }
+
+    if (
+      /\.(jpg|jpeg|png|webp|gif|avif|svg)$/i.test(parsed.pathname) ||
+      hostname.includes("supabase.co") ||
+      hostname.includes("images.unsplash.com")
+    ) {
+      return {
+        type: "image",
+        url: value.trim(),
+        videoId: null,
+      };
+    }
+  } catch {
+    return unknown;
+  }
+
+  return unknown;
+}
+
 export default function MembershipTemplateCard({
   template,
   index,
 }: MembershipTemplateCardProps) {
+  const [isHovered, setIsHovered] = useState(false);
+
   const image =
     typeof template.anh_bia === "string" && template.anh_bia.trim()
       ? template.anh_bia.trim()
@@ -53,6 +127,12 @@ export default function MembershipTemplateCard({
 
   const imageAlt = `Thẻ thành viên Cộng Đồng Bầu - ${templateName}`;
 
+  const media = getMediaInfo(image);
+
+  const youtubeThumbnail = media.videoId
+    ? `https://img.youtube.com/vi/${media.videoId}/hqdefault.jpg`
+    : null;
+
   const listedPrice = parsePrice(template.gia_niem_yet);
   const sellingPrice = parsePrice(template.gia_ban);
 
@@ -62,39 +142,77 @@ export default function MembershipTemplateCard({
   const detailUrl = `/mau-the-thanh-vien/${encodeURIComponent(template.slug)}`;
 
   return (
-    <article className="group flex h-full flex-col overflow-hidden rounded-2xl border border-pink-100 bg-white shadow-sm transition-all duration-300 hover:-translate-y-1 hover:border-[#D7407A]/30 hover:shadow-lg">
-      <Link
-        href={detailUrl}
-        aria-label={`Xem chi tiết ${templateName}`}
+    <article
+      className="group flex h-full flex-col overflow-hidden rounded-2xl border border-pink-100 bg-white shadow-sm transition-all duration-300 hover:-translate-y-1 hover:border-[#D7407A]/30 hover:shadow-lg"
+      onMouseLeave={() => setIsHovered(false)}
+    >
+      <div
         className="relative block aspect-[16/10] overflow-hidden bg-pink-50"
+        onMouseEnter={() => setIsHovered(true)}
       >
-        {image ? (
-          <Image
-            src={image}
-            alt={imageAlt}
-            fill
-            sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 33vw"
-            unoptimized
-            className="object-cover transition-transform duration-500 group-hover:scale-105"
+        <Link
+          href={detailUrl}
+          aria-label={`Xem chi tiết ${templateName}`}
+          className="absolute inset-0 z-0"
+        >
+          {media.type === "youtube" && media.videoId && youtubeThumbnail ? (
+            <Image
+              src={youtubeThumbnail}
+              alt={imageAlt}
+              fill
+              sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 33vw"
+              unoptimized
+              className={`object-cover transition-opacity duration-300 ${
+                isHovered ? "opacity-0" : "opacity-100"
+              }`}
+            />
+          ) : media.type === "image" && media.url ? (
+            <Image
+              src={media.url}
+              alt={imageAlt}
+              fill
+              sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 33vw"
+              unoptimized
+              className="object-cover transition-transform duration-500 group-hover:scale-105"
+            />
+          ) : (
+            <div
+              className="flex h-full items-center justify-center text-[#D7407A]"
+              role="img"
+              aria-label={`Chưa có hình ảnh ${templateName}`}
+            >
+              <Gift size={48} strokeWidth={1.2} aria-hidden="true" />
+            </div>
+          )}
+        </Link>
+
+        {media.type === "youtube" && media.videoId && isHovered && (
+          <iframe
+            key={media.videoId}
+            src={`${media.url}?autoplay=1&mute=1&loop=1&playlist=${encodeURIComponent(media.videoId)}&controls=0&modestbranding=1&rel=0&playsinline=1&iv_load_policy=3&disablekb=1`}
+            title={`Video ${templateName}`}
+            className="absolute inset-0 z-[1] h-full w-full border-0"
+            allow="autoplay; encrypted-media"
+            referrerPolicy="strict-origin-when-cross-origin"
           />
-        ) : (
-          <div
-            className="flex h-full items-center justify-center text-[#D7407A]"
-            role="img"
-            aria-label={`Chưa có hình ảnh ${templateName}`}
-          >
-            <Gift size={48} strokeWidth={1.2} aria-hidden="true" />
+        )}
+
+        {media.type === "youtube" && !isHovered && (
+          <div className="pointer-events-none absolute inset-0 z-[1] flex items-center justify-center">
+            <span className="flex h-11 w-11 items-center justify-center rounded-full bg-[#D7407A]/90 text-white shadow-lg">
+              <Play size={19} fill="currentColor" />
+            </span>
           </div>
         )}
 
-        <span className="absolute left-3 top-3 inline-flex items-center rounded-full bg-white/95 px-3 py-1.5 text-[11px] font-semibold text-[#D7407A] shadow-sm backdrop-blur">
+        <span className="pointer-events-none absolute left-3 top-3 z-[2] inline-flex items-center rounded-full bg-white/95 px-3 py-1.5 text-[11px] font-semibold text-[#D7407A] shadow-sm backdrop-blur">
           Thẻ thành viên Cộng Đồng Bầu
         </span>
 
-        <span className="absolute bottom-3 right-3 flex h-8 min-w-8 items-center justify-center rounded-lg bg-white/95 px-2 text-xs font-bold text-[#D7407A] shadow-sm">
+        <span className="pointer-events-none absolute bottom-3 right-3 z-[2] flex h-8 min-w-8 items-center justify-center rounded-lg bg-white/95 px-2 text-xs font-bold text-[#D7407A] shadow-sm">
           {String(index + 1).padStart(2, "0")}
         </span>
-      </Link>
+      </div>
 
       <div className="flex flex-1 flex-col p-5">
         <Link href={detailUrl} className="group/title">

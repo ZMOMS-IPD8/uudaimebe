@@ -1,6 +1,9 @@
+"use client";
+
 import Image from "next/image";
-import { Gift, Package, Play, RefreshCw, ArrowLeft } from "lucide-react";
 import Link from "next/link";
+import { useState } from "react";
+import { Gift, Package, Play, RefreshCw, ArrowLeft } from "lucide-react";
 
 import type { TemplateProduct } from "../../types/membershipTemplate.types";
 
@@ -14,6 +17,7 @@ type MediaType = "image" | "youtube" | "video" | "unknown";
 interface MediaInfo {
   type: MediaType;
   url: string | null;
+  videoId: string | null;
 }
 
 function getSafeText(
@@ -44,8 +48,14 @@ function formatCurrency(value: string | number | null | undefined): string {
 }
 
 function getMediaInfo(value: string | null | undefined): MediaInfo {
+  const unknown: MediaInfo = {
+    type: "unknown",
+    url: null,
+    videoId: null,
+  };
+
   if (typeof value !== "string" || !value.trim()) {
-    return { type: "unknown", url: null };
+    return unknown;
   }
 
   const url = value.trim();
@@ -54,38 +64,41 @@ function getMediaInfo(value: string | null | undefined): MediaInfo {
     const parsed = new URL(url);
     const hostname = parsed.hostname.toLowerCase();
 
-    if (
-      hostname === "youtube.com" ||
-      hostname === "www.youtube.com" ||
-      hostname === "m.youtube.com" ||
-      hostname === "youtube-nocookie.com" ||
-      hostname === "www.youtube-nocookie.com"
-    ) {
-      const videoId =
-        parsed.searchParams.get("v") ||
-        parsed.pathname.match(/^\/(?:embed|shorts|live)\/([^/?]+)/)?.[1];
+    let videoId: string | null = null;
 
-      if (videoId) {
-        return {
-          type: "youtube",
-          url: `https://www.youtube-nocookie.com/embed/${encodeURIComponent(videoId)}`,
-        };
-      }
+    if (
+      [
+        "youtube.com",
+        "www.youtube.com",
+        "m.youtube.com",
+        "youtube-nocookie.com",
+        "www.youtube-nocookie.com",
+      ].includes(hostname)
+    ) {
+      videoId =
+        parsed.searchParams.get("v") ||
+        parsed.pathname.match(/^\/(?:embed|shorts|live)\/([^/?]+)/)?.[1] ||
+        null;
     }
 
-    if (hostname === "youtu.be") {
-      const videoId = parsed.pathname.split("/").filter(Boolean)[0];
+    if (hostname === "youtu.be" || hostname === "www.youtu.be") {
+      videoId = parsed.pathname.split("/").filter(Boolean)[0] || null;
+    }
 
-      if (videoId) {
-        return {
-          type: "youtube",
-          url: `https://www.youtube-nocookie.com/embed/${encodeURIComponent(videoId)}`,
-        };
-      }
+    if (videoId) {
+      return {
+        type: "youtube",
+        url: `https://www.youtube-nocookie.com/embed/${encodeURIComponent(videoId)}`,
+        videoId,
+      };
     }
 
     if (/\.(mp4|webm|ogg)$/i.test(parsed.pathname)) {
-      return { type: "video", url };
+      return {
+        type: "video",
+        url,
+        videoId: null,
+      };
     }
 
     if (
@@ -93,135 +106,152 @@ function getMediaInfo(value: string | null | undefined): MediaInfo {
       hostname.includes("supabase.co") ||
       hostname.includes("images.unsplash.com")
     ) {
-      return { type: "image", url };
+      return {
+        type: "image",
+        url,
+        videoId: null,
+      };
     }
   } catch {
-    return { type: "unknown", url: null };
+    return unknown;
   }
 
-  return { type: "unknown", url: null };
+  return unknown;
 }
 
 export function ProductCard({ product, index }: ProductCardProps) {
+  const [isHovered, setIsHovered] = useState(false);
+
   const quantity = Math.max(0, Number(product.so_luong) || 0);
   const productName = getSafeText(product.ten_san_pham, "Quà tặng đi kèm");
+
   const media = getMediaInfo(product.anh_san_pham);
   const listedPrice = parsePrice(product.gia_niem_yet);
+
   const productHref = product.slug
     ? `/san-pham/${encodeURIComponent(product.slug)}`
     : null;
 
+  const youtubeThumbnail = media.videoId
+    ? `https://img.youtube.com/vi/${media.videoId}/hqdefault.jpg`
+    : null;
+
+  const cardContent = (
+    <>
+      <div className="relative aspect-square overflow-hidden bg-[#FFF8FB]">
+        {media.type === "image" && media.url && (
+          <Image
+            src={media.url}
+            alt={`Hình ảnh quà tặng ${productName}`}
+            fill
+            unoptimized
+            sizes="230px"
+            className="object-contain p-4 transition duration-500 group-hover:scale-105"
+          />
+        )}
+
+        {media.type === "youtube" && media.videoId && youtubeThumbnail && (
+          <div
+            className="absolute inset-0"
+            onMouseEnter={() => setIsHovered(true)}
+            onMouseLeave={() => setIsHovered(false)}
+          >
+            {!isHovered ? (
+              <Image
+                src={youtubeThumbnail}
+                alt={`Video quà tặng ${productName}`}
+                fill
+                unoptimized
+                sizes="230px"
+                className="object-contain p-4"
+              />
+            ) : (
+              <iframe
+                key={media.videoId}
+                src={`${media.url}?autoplay=1&mute=1&loop=1&playlist=${encodeURIComponent(media.videoId)}&controls=0&modestbranding=1&rel=0&playsinline=1&iv_load_policy=3&disablekb=1`}
+                title={`Video quà tặng ${productName}`}
+                className="absolute inset-0 h-full w-full border-0"
+                allow="autoplay; encrypted-media"
+                referrerPolicy="strict-origin-when-cross-origin"
+              />
+            )}
+
+            {!isHovered && (
+              <div className="pointer-events-none absolute inset-0 flex items-center justify-center">
+                <span className="flex h-11 w-11 items-center justify-center rounded-full bg-pink-600/85 text-white shadow-lg">
+                  <Play className="h-5 w-5 fill-current" />
+                </span>
+              </div>
+            )}
+          </div>
+        )}
+
+        {media.type === "video" && media.url && (
+          <video
+            src={media.url}
+            controls
+            playsInline
+            preload="metadata"
+            className="h-full w-full object-contain"
+            aria-label={`Video quà tặng ${productName}`}
+          />
+        )}
+
+        {media.type === "unknown" && (
+          <div
+            role="img"
+            aria-label={`Chưa có hình ảnh hoặc video ${productName}`}
+            className="flex h-full items-center justify-center text-pink-300"
+          >
+            <Package aria-hidden="true" className="h-12 w-12" />
+          </div>
+        )}
+
+        <span className="absolute left-3 top-3 z-10 flex h-7 min-w-7 items-center justify-center rounded-lg bg-white/95 px-2 text-[11px] font-bold text-pink-600 shadow-sm">
+          {String(index + 1).padStart(2, "0")}
+        </span>
+
+        <span className="absolute bottom-3 right-3 z-10 rounded-lg bg-pink-600 px-3 py-1.5 text-xs font-bold text-white shadow-sm">
+          x{quantity}
+        </span>
+
+        {(media.type === "youtube" || media.type === "video") && (
+          <span className="pointer-events-none absolute bottom-3 left-3 z-10 inline-flex items-center gap-1 rounded-lg bg-black/65 px-2 py-1 text-[10px] font-semibold text-white">
+            <Play size={11} fill="currentColor" />
+            VIDEO
+          </span>
+        )}
+      </div>
+
+      <div className="px-3.5 pt-3.5">
+        {product.thuong_hieu && (
+          <p className="mb-1.5 truncate text-[10px] font-bold uppercase tracking-wider text-pink-600">
+            {product.thuong_hieu}
+          </p>
+        )}
+
+        <h3 className="line-clamp-2 min-h-10 text-sm font-bold leading-5 text-gray-800 transition group-hover:text-pink-600">
+          {productName}
+        </h3>
+      </div>
+    </>
+  );
+
   return (
-    <article className="group w-[210px] shrink-0 snap-start overflow-hidden rounded-2xl border border-pink-100 bg-white shadow-sm transition hover:-translate-y-1 hover:shadow-lg sm:w-[230px]">
+    <article
+      className="group w-[210px] shrink-0 snap-start overflow-hidden rounded-2xl border border-pink-100 bg-white shadow-sm transition hover:-translate-y-1 hover:shadow-lg sm:w-[230px]"
+      onMouseLeave={() => setIsHovered(false)}
+    >
       {productHref ? (
         <Link
           href={productHref}
           aria-label={`Xem chi tiết ${productName}`}
           className="block"
         >
-          <div className="relative aspect-square overflow-hidden bg-[#FFF8FB]">
-            {media.type === "image" && media.url && (
-              <Image
-                src={media.url}
-                alt={`Hình ảnh quà tặng ${productName}`}
-                fill
-                unoptimized
-                sizes="230px"
-                className="object-contain p-4 transition duration-500 group-hover:scale-105"
-              />
-            )}
-
-            {media.type === "youtube" && media.url && (
-              <div className="absolute inset-0 bg-black">
-                <iframe
-                  src={media.url}
-                  title={`Video quà tặng ${productName}`}
-                  className="h-full w-full"
-                  loading="lazy"
-                  allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
-                  referrerPolicy="strict-origin-when-cross-origin"
-                  allowFullScreen
-                />
-              </div>
-            )}
-
-            {media.type === "video" && media.url && (
-              <video
-                src={media.url}
-                controls
-                playsInline
-                preload="metadata"
-                className="h-full w-full object-contain"
-                aria-label={`Video quà tặng ${productName}`}
-              />
-            )}
-
-            {media.type === "unknown" && (
-              <div
-                role="img"
-                aria-label={`Chưa có hình ảnh hoặc video ${productName}`}
-                className="flex h-full items-center justify-center text-pink-300"
-              >
-                <Package aria-hidden="true" className="h-12 w-12" />
-              </div>
-            )}
-
-            <span className="absolute left-3 top-3 z-10 flex h-7 min-w-7 items-center justify-center rounded-lg bg-white/95 px-2 text-[11px] font-bold text-pink-600 shadow-sm">
-              {String(index + 1).padStart(2, "0")}
-            </span>
-
-            <span className="absolute bottom-3 right-3 z-10 rounded-lg bg-pink-600 px-3 py-1.5 text-xs font-bold text-white shadow-sm">
-              x{quantity}
-            </span>
-
-            {(media.type === "youtube" || media.type === "video") && (
-              <span className="pointer-events-none absolute bottom-3 left-3 z-10 inline-flex items-center gap-1 rounded-lg bg-black/65 px-2 py-1 text-[10px] font-semibold text-white">
-                <Play size={11} fill="currentColor" />
-                VIDEO
-              </span>
-            )}
-          </div>
-
-          <div className="px-3.5 pt-3.5">
-            {product.thuong_hieu && (
-              <p className="mb-1.5 truncate text-[10px] font-bold uppercase tracking-wider text-pink-600">
-                {product.thuong_hieu}
-              </p>
-            )}
-
-            <h3 className="line-clamp-2 min-h-10 text-sm font-bold leading-5 text-gray-800 transition group-hover:text-pink-600">
-              {productName}
-            </h3>
-          </div>
+          {cardContent}
         </Link>
       ) : (
-        <>
-          <div className="relative aspect-square overflow-hidden bg-[#FFF8FB]">
-            <div className="flex h-full items-center justify-center text-pink-300">
-              <Package aria-hidden="true" className="h-12 w-12" />
-            </div>
-
-            <span className="absolute left-3 top-3 z-10 flex h-7 min-w-7 items-center justify-center rounded-lg bg-white/95 px-2 text-[11px] font-bold text-pink-600 shadow-sm">
-              {String(index + 1).padStart(2, "0")}
-            </span>
-
-            <span className="absolute bottom-3 right-3 z-10 rounded-lg bg-pink-600 px-3 py-1.5 text-xs font-bold text-white shadow-sm">
-              x{quantity}
-            </span>
-          </div>
-
-          <div className="px-3.5 pt-3.5">
-            {product.thuong_hieu && (
-              <p className="mb-1.5 truncate text-[10px] font-bold uppercase tracking-wider text-pink-600">
-                {product.thuong_hieu}
-              </p>
-            )}
-
-            <h3 className="line-clamp-2 min-h-10 text-sm font-bold leading-5 text-gray-800">
-              {productName}
-            </h3>
-          </div>
-        </>
+        cardContent
       )}
 
       <div className="px-3.5 pb-3.5">
