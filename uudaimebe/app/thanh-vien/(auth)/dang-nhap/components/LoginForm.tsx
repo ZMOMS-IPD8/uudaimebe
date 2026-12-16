@@ -87,7 +87,6 @@ export default function LoginForm() {
 
   return (
     <div>
-      {/* Heading */}
       <div className="mb-8">
         <span className="mb-3 inline-flex rounded-full bg-[#fff0f5] px-3 py-1 text-xs font-bold tracking-wide text-[#d52e73]">
           ZMOMS MEMBER
@@ -103,16 +102,13 @@ export default function LoginForm() {
         </p>
       </div>
 
-      {/* Registration success */}
       {searchParams.get("registered") === "1" && (
         <div className="mb-5 rounded-xl border border-green-100 bg-green-50 px-4 py-3 text-sm text-green-700">
           Đăng ký tài khoản thành công! Bạn có thể đăng nhập ngay.
         </div>
       )}
 
-      {/* Login form */}
       <form onSubmit={handleSubmit} className="space-y-5">
-        {/* Email / Phone */}
         <div>
           <label className={labelClass}>Email hoặc số điện thoại *</label>
 
@@ -143,7 +139,6 @@ export default function LoginForm() {
           )}
         </div>
 
-        {/* Password */}
         <div>
           <label className={labelClass}>Mật khẩu *</label>
 
@@ -182,7 +177,6 @@ export default function LoginForm() {
           )}
         </div>
 
-        {/* Remember & Forgot password */}
         <div className="flex flex-wrap items-center justify-between gap-3">
           <label className="flex cursor-pointer items-center gap-2 text-sm text-[#826b76]">
             <input
@@ -202,14 +196,12 @@ export default function LoginForm() {
           </Link>
         </div>
 
-        {/* Error message */}
         {message && (
           <div className="rounded-xl border border-red-100 bg-red-50 px-4 py-3 text-sm text-red-600">
             {message}
           </div>
         )}
 
-        {/* Submit */}
         <button
           type="submit"
           disabled={loading}
@@ -219,7 +211,6 @@ export default function LoginForm() {
         </button>
       </form>
 
-      {/* Register link */}
       <div className="mt-7 text-center">
         <p className="text-sm text-[#8b707c]">Bạn chưa có tài khoản?</p>
 

@@ -13,9 +13,10 @@ export interface SanPhamCongKhai {
   slug: string;
   mo_ta: string | null;
   anh_san_pham: string | null;
-  anh_phu: string[] | null;
+  anh_phu: string[];
   thuong_hieu: string | null;
   don_vi_tinh: string | null;
+  gia_niem_yet: number;
 }
 
 export interface ThamSoPhanTrang {
@@ -77,11 +78,10 @@ export async function layDanhSachSanPham(
     params.pageSize,
   );
 
-  // Lấy tổng số sản phẩm đang hoạt động
   const countResult = await db.query<{ total: string }>(
     `
       SELECT COUNT(*) AS total
-      FROM san_pham
+      FROM public.san_pham
       WHERE trang_thai = TRUE
     `,
   );
@@ -89,7 +89,6 @@ export async function layDanhSachSanPham(
   const totalItems = Number(countResult.rows[0]?.total ?? 0);
   const totalPages = Math.ceil(totalItems / pageSize);
 
-  // Lấy danh sách sản phẩm theo trang
   const result = await db.query<SanPhamCongKhai>(
     `
       SELECT
@@ -101,12 +100,11 @@ export async function layDanhSachSanPham(
         anh_san_pham,
         anh_phu,
         thuong_hieu,
-        don_vi_tinh
-      FROM san_pham
+        don_vi_tinh,
+        gia_niem_yet
+      FROM public.san_pham
       WHERE trang_thai = TRUE
-      ORDER BY
-        ngay_tao DESC,
-        id DESC
+      ORDER BY ngay_tao DESC, id DESC
       LIMIT $1
       OFFSET $2
     `,
@@ -144,8 +142,9 @@ export async function layChiTietSanPham(
         anh_san_pham,
         anh_phu,
         thuong_hieu,
-        don_vi_tinh
-      FROM san_pham
+        don_vi_tinh,
+        gia_niem_yet
+      FROM public.san_pham
       WHERE slug = $1
         AND trang_thai = TRUE
       LIMIT 1

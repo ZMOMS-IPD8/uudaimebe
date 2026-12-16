@@ -2,75 +2,76 @@ import Image from "next/image";
 import Link from "next/link";
 import {
   ArrowRight,
-  Gift,
-  TicketPercent,
   CreditCard,
   Heart,
   ShieldCheck,
   Sparkles,
   ShoppingBag,
-  ChevronRight,
+  GraduationCap,
+  Trophy,
+  Crown,
+  Headset,
+  TicketPercent,
 } from "lucide-react";
 
-// ROUTES
 const MEMBERSHIP_TEMPLATE_PATH = "/mau-the-thanh-vien";
 const MEMBER_REGISTER_PATH = "/thanh-vien/dang-ky";
 const MEMBER_LOGIN_PATH = "/thanh-vien/dang-nhap";
+const GIFT_PATH = "/san-pham";
 
-// BENEFITS DATA
 const benefits = [
   {
-    icon: Gift,
-    title: "Quà tặng dành cho mẹ",
-    description:
-      "Nhận những món quà thiết thực dành cho mẹ và bé theo chương trình thành viên.",
-    color: "bg-pink-50 text-[#D7407A]",
+    icon: GraduationCap,
+    number: "01",
+    title: "12 buổi workshop 1.000 ngày đầu đời",
+    description: "Quyền lợi 3 - IPD8 tổ chức tại bệnh viện và online.",
+    color: "bg-[#FCE7F0]",
+    iconColor: "text-[#D7407A]",
+  },
+  {
+    icon: Trophy,
+    number: "02",
+    title: "Rút thăm trúng thưởng hằng tháng",
+    description: "3 suất mỗi tháng, quà tặng trị giá đến 5 triệu đồng.",
+    color: "bg-[#FFF0E5]",
+    iconColor: "text-[#D97736]",
+  },
+  {
+    icon: Crown,
+    number: "03",
+    title: "Private sales của nhãn hàng",
+    description: "Mẹ tham gia các đợt bán ưu đãi riêng dành cho thành viên.",
+    color: "bg-[#F0EAFE]",
+    iconColor: "text-[#8861C8]",
   },
   {
     icon: TicketPercent,
-    title: "Voucher ưu đãi",
+    number: "04",
+    title: "Voucher độc quyền từ nhãn hàng",
     description:
-      "Khám phá các voucher và chương trình ưu đãi mua sắm dành riêng cho thành viên.",
-    color: "bg-rose-50 text-rose-600",
+      "Chương trình ưu đãi đặc biệt chỉ dành cho thành viên Cộng Đồng Bầu.",
+    color: "bg-[#E8F5F4]",
+    iconColor: "text-[#31968D]",
   },
   {
-    icon: CreditCard,
-    title: "Đặc quyền trên thẻ",
+    icon: Headset,
+    number: "05",
+    title: "Tư vấn & hỗ trợ dùng voucher",
     description:
-      "Quản lý thẻ thành viên, theo dõi quyền lợi và lựa chọn sản phẩm được nhận.",
-    color: "bg-purple-50 text-purple-600",
+      "Nhân viên Cộng Đồng Bầu đồng hành và hỗ trợ mẹ khi mua sản phẩm.",
+    color: "bg-[#EAF0FC]",
+    iconColor: "text-[#527CC6]",
   },
 ];
 
-// MEMBERSHIP JOURNEY DATA
-const journeys = [
-  {
-    title: "Mẹ bầu",
-    subtitle: "Đồng hành trong thai kỳ",
-    description:
-      "Khám phá những quyền lợi dành cho mẹ trong hành trình chuẩn bị chào đón bé yêu.",
-    icon: Heart,
-    href: MEMBERSHIP_TEMPLATE_PATH,
-  },
-  {
-    title: "Mẹ bỉm",
-    subtitle: "Cùng bé lớn khôn",
-    description:
-      "Tiếp tục hành trình chăm sóc bé với những sản phẩm và ưu đãi thiết thực.",
-    icon: Sparkles,
-    href: MEMBERSHIP_TEMPLATE_PATH,
-  },
-];
-
-// HERO BANNER
 export function HeroBanner() {
   return (
     <section className="relative bg-[#FFF1F6]">
       <div className="mx-auto max-w-[1440px] px-3 py-4 sm:px-6 sm:py-7 lg:px-10">
         <div className="relative overflow-hidden rounded-2xl border border-pink-100 bg-white shadow-[0_12px_45px_rgba(215,64,122,0.10)] sm:rounded-[28px]">
           <Image
-            src="/home-banner.png"
-            alt="Đặc quyền Ưu Đãi Mẹ Bé dành riêng cho mẹ và bé"
+            src="/home-banner-2.png"
+            alt="Đặc quyền Cộng Đồng Bầu dành riêng cho mẹ và bé"
             width={1600}
             height={900}
             priority
@@ -91,7 +92,7 @@ export function HeroBanner() {
               href={MEMBERSHIP_TEMPLATE_PATH}
               className="inline-flex min-h-9 items-center justify-center rounded-full border border-[#D7407A] bg-white/90 px-3 text-[10px] font-bold text-[#D7407A] backdrop-blur transition hover:bg-pink-50 sm:min-h-11 sm:px-6 sm:text-sm"
             >
-              Khám phá mẫu thẻ
+              Khám phá thẻ thành viên
             </Link>
           </div>
         </div>
@@ -100,14 +101,13 @@ export function HeroBanner() {
   );
 }
 
-// INTRO
 export function IntroSection() {
   return (
     <section className="bg-white px-4 py-14 sm:px-6 sm:py-20">
       <div className="mx-auto max-w-3xl text-center">
         <span className="inline-flex items-center gap-2 rounded-full bg-pink-50 px-4 py-2 text-[11px] font-bold tracking-wider text-[#D7407A]">
           <Heart className="h-3.5 w-3.5" />
-          ƯU ĐÃI MẸ BÉ MEMBERSHIP
+          CỘNG ĐỒNG BẦU MEMBERSHIP
         </span>
 
         <h1 className="mt-5 text-2xl font-extrabold leading-tight tracking-tight sm:text-3xl lg:text-4xl">
@@ -116,7 +116,7 @@ export function IntroSection() {
         </h1>
 
         <p className="mx-auto mt-5 max-w-2xl text-sm leading-7 text-gray-500 sm:text-base sm:leading-8">
-          Ưu Đãi Mẹ Bé đồng hành cùng mẹ qua những gói thẻ thành viên, quyền lợi
+          Cộng Đồng Bầu đồng hành cùng mẹ qua thẻ thành viên, những quyền lợi
           thiết thực, quà tặng và các chương trình ưu đãi dành cho hành trình
           chăm sóc mẹ và bé.
         </p>
@@ -125,7 +125,6 @@ export function IntroSection() {
   );
 }
 
-// BENEFITS
 export function BenefitsSection() {
   return (
     <section
@@ -134,125 +133,74 @@ export function BenefitsSection() {
     >
       <div className="mx-auto max-w-[1200px]">
         <div className="mx-auto max-w-2xl text-center">
-          <p className="text-xs font-bold tracking-[0.2em] text-[#D7407A]">
+          <span className="inline-flex items-center gap-2 rounded-full border border-pink-100 bg-white px-4 py-2 text-[11px] font-bold tracking-wider text-[#D7407A]">
+            <Sparkles className="h-3.5 w-3.5" />
             ĐẶC QUYỀN THÀNH VIÊN
-          </p>
+          </span>
 
-          <h2 className="mt-4 text-2xl font-extrabold sm:text-3xl lg:text-4xl">
-            Những quyền lợi dành cho mẹ và bé
+          <h2 className="mt-5 text-2xl font-extrabold leading-tight text-[#42152D] sm:text-3xl lg:text-4xl">
+            5 quyền lợi dành riêng cho thành viên
+            <span className="text-[#D7407A]"> Cộng Đồng Bầu</span>
           </h2>
 
-          <p className="mt-4 text-sm leading-7 text-gray-500 sm:text-base">
-            Mỗi quyền lợi là một món quà nhỏ giúp hành trình chăm sóc và nuôi
-            dưỡng bé thêm trọn vẹn.
+          <p className="mx-auto mt-4 max-w-xl text-sm leading-7 text-gray-500 sm:text-base">
+            Không chỉ là kết nối, Cộng Đồng Bầu còn mang đến những trải nghiệm,
+            ưu đãi và sự đồng hành thiết thực trên hành trình làm mẹ.
           </p>
         </div>
 
-        <div className="mt-10 grid gap-4 sm:grid-cols-2 lg:grid-cols-3 lg:gap-6">
-          {benefits.map((benefit, index) => {
+        <div className="mt-12 flex flex-wrap justify-center gap-5 lg:gap-6">
+          {benefits.map((benefit) => {
             const Icon = benefit.icon;
 
             return (
               <article
-                key={benefit.title}
-                className="group rounded-2xl border border-pink-100 bg-white p-6 shadow-sm transition duration-300 hover:-translate-y-1 hover:shadow-xl hover:shadow-pink-100/70 sm:p-7"
+                key={benefit.number}
+                className="group relative flex w-full flex-col overflow-hidden rounded-[24px] border border-pink-100/80 bg-white p-6 shadow-[0_5px_24px_rgba(80,30,55,0.04)] transition duration-300 hover:-translate-y-1 hover:border-pink-200 hover:shadow-[0_16px_35px_rgba(215,64,122,0.10)] sm:w-[calc(50%-10px)] sm:p-7 lg:w-[calc(33.333%-16px)]"
               >
-                <div
-                  className={`flex h-14 w-14 items-center justify-center rounded-2xl ${benefit.color}`}
-                >
-                  <Icon className="h-7 w-7" />
-                </div>
-
-                <p className="mt-6 text-xs font-bold tracking-widest text-[#D7407A]">
-                  {String(index + 1).padStart(2, "0")}
-                </p>
-
-                <h3 className="mt-2 text-lg font-bold text-gray-800">
-                  {benefit.title}
-                </h3>
-
-                <p className="mt-3 text-sm leading-7 text-gray-500">
-                  {benefit.description}
-                </p>
-              </article>
-            );
-          })}
-        </div>
-      </div>
-    </section>
-  );
-}
-
-// MEMBERSHIP JOURNEY
-export function MembershipJourneySection() {
-  return (
-    <section className="bg-white px-4 py-14 sm:px-6 sm:py-20">
-      <div className="mx-auto max-w-[1200px]">
-        <div className="mx-auto max-w-2xl text-center">
-          <p className="text-xs font-bold tracking-[0.2em] text-[#D7407A]">
-            HÀNH TRÌNH CỦA MẸ
-          </p>
-
-          <h2 className="mt-4 text-2xl font-extrabold sm:text-3xl lg:text-4xl">
-            Mỗi giai đoạn, một sự đồng hành
-          </h2>
-
-          <p className="mt-4 text-sm leading-7 text-gray-500 sm:text-base">
-            Những quyền lợi được thiết kế để đồng hành cùng mẹ trong từng giai
-            đoạn chăm sóc và nuôi dưỡng bé.
-          </p>
-        </div>
-
-        <div className="mt-10 grid gap-5 md:grid-cols-2">
-          {journeys.map((journey, index) => {
-            const Icon = journey.icon;
-
-            return (
-              <article
-                key={journey.title}
-                className="relative overflow-hidden rounded-[26px] border border-pink-100 bg-gradient-to-br from-[#FFF2F7] to-white p-7 sm:p-9"
-              >
-                <div className="absolute -right-12 -top-12 h-44 w-44 rounded-full bg-pink-100/70" />
-
-                <div className="relative">
-                  <div className="flex h-14 w-14 items-center justify-center rounded-2xl bg-white text-[#D7407A] shadow-sm">
-                    <Icon className="h-7 w-7" />
+                <div className="flex items-start justify-between">
+                  <div
+                    className={`flex h-14 w-14 items-center justify-center rounded-2xl ${benefit.color} transition duration-300 group-hover:scale-105`}
+                  >
+                    <Icon
+                      className={`h-7 w-7 ${benefit.iconColor}`}
+                      strokeWidth={1.8}
+                    />
                   </div>
 
-                  <p className="mt-7 text-xs font-bold tracking-widest text-[#D7407A]">
-                    {index === 0 ? "MOM TO BE" : "MOM & BABY"}
-                  </p>
+                  <span className="text-3xl font-extrabold tracking-tight text-pink-100">
+                    {benefit.number}
+                  </span>
+                </div>
 
-                  <h3 className="mt-2 text-2xl font-extrabold">
-                    {journey.title}
+                <div className="mt-7 flex flex-1 flex-col">
+                  <h3 className="text-lg font-extrabold leading-snug text-[#42152D] sm:text-xl">
+                    {benefit.title}
                   </h3>
 
-                  <p className="mt-2 font-semibold text-[#D7407A]">
-                    {journey.subtitle}
-                  </p>
+                  <div className="mt-4 h-1 w-10 rounded-full bg-[#D7407A] transition-all duration-300 group-hover:w-16" />
 
-                  <p className="mt-4 max-w-md text-sm leading-7 text-gray-500">
-                    {journey.description}
+                  <p className="mt-4 flex-1 text-sm leading-7 text-gray-500">
+                    {benefit.description}
                   </p>
-
-                  <Link
-                    href={journey.href}
-                    className="mt-7 inline-flex items-center gap-2 text-sm font-bold text-[#D7407A] transition hover:gap-3"
-                  >
-                    Khám phá mẫu thẻ thành viên
-                    <ChevronRight className="h-4 w-4" />
-                  </Link>
                 </div>
+
+                <div className="pointer-events-none absolute -bottom-12 -right-12 h-32 w-32 rounded-full bg-pink-50/70 opacity-0 transition duration-300 group-hover:opacity-100" />
               </article>
             );
           })}
+        </div>
+
+        <div className="mt-10 text-center">
+          <p className="text-sm font-medium text-gray-500">
+            Cùng mẹ học hỏi, trải nghiệm và tận hưởng những đặc quyền ý nghĩa.
+          </p>
         </div>
       </div>
     </section>
   );
 }
 
-// MEMBERSHIP
 export function MembershipSection() {
   return (
     <section className="bg-[#FFF5F8] px-4 py-14 sm:px-6 sm:py-20">
@@ -260,23 +208,23 @@ export function MembershipSection() {
         <div>
           <span className="inline-flex items-center gap-2 rounded-full bg-pink-50 px-4 py-2 text-xs font-bold text-[#D7407A]">
             <ShieldCheck className="h-4 w-4" />
-            THẺ THÀNH VIÊN ƯU ĐÃI MẸ BÉ
+            THẺ THÀNH VIÊN CỘNG ĐỒNG BẦU
           </span>
 
           <h2 className="mt-5 text-2xl font-extrabold leading-tight sm:text-3xl lg:text-4xl">
-            Khám phá mẫu thẻ phù hợp với mẹ
+            Khám phá thẻ thành viên Cộng Đồng Bầu
           </h2>
 
           <p className="mt-4 max-w-2xl text-sm leading-7 text-gray-500 sm:text-base">
-            Tìm hiểu các mẫu thẻ thành viên, quyền lợi đi kèm và lựa chọn mẫu
-            thẻ phù hợp với nhu cầu của mẹ và bé.
+            Tìm hiểu các mẫu thẻ thành viên Cộng Đồng Bầu, khám phá những quyền
+            lợi đi kèm và lựa chọn thẻ phù hợp với hành trình của mẹ và bé.
           </p>
 
           <Link
             href={MEMBERSHIP_TEMPLATE_PATH}
             className="mt-7 inline-flex min-h-12 items-center justify-center gap-2 rounded-xl bg-[#D7407A] px-6 font-bold text-white shadow-lg shadow-pink-200 transition hover:bg-[#C33169]"
           >
-            Xem các mẫu thẻ
+            Xem thẻ thành viên
             <ArrowRight className="h-4 w-4" />
           </Link>
         </div>
@@ -289,38 +237,37 @@ export function MembershipSection() {
   );
 }
 
-// PRODUCTS
 export function ProductsSection() {
   return (
     <section className="bg-white px-4 py-14 sm:px-6 sm:py-20">
       <div className="mx-auto flex max-w-[1200px] flex-col items-start justify-between gap-5 sm:flex-row sm:items-end">
         <div className="max-w-2xl">
           <p className="text-xs font-bold tracking-[0.2em] text-[#D7407A]">
-            SẢN PHẨM DÀNH CHO MẸ VÀ BÉ
+            QUÀ TẶNG DÀNH CHO MẸ VÀ BÉ
           </p>
 
           <h2 className="mt-4 text-2xl font-extrabold sm:text-3xl">
-            Những món quà thiết thực
+            Những món quà thiết thực dành cho thành viên
           </h2>
 
           <p className="mt-3 text-sm leading-7 text-gray-500 sm:text-base">
-            Khám phá danh mục sản phẩm và những quyền lợi sản phẩm dành cho
-            thành viên.
+            Khám phá các món quà dành cho mẹ và bé cùng những quyền lợi nhận quà
+            theo chương trình thành viên.
           </p>
         </div>
 
         <Link
-          href="/san-pham"
+          href={GIFT_PATH}
           className="inline-flex shrink-0 items-center gap-2 text-sm font-bold text-[#D7407A] hover:gap-3"
         >
-          Xem sản phẩm
+          Xem quà tặng
           <ArrowRight className="h-4 w-4" />
         </Link>
       </div>
 
       <div className="mx-auto mt-8 max-w-[1200px]">
         <Link
-          href="/san-pham"
+          href={GIFT_PATH}
           className="group flex flex-col items-center justify-between gap-5 rounded-2xl border border-pink-100 bg-[#FFF9FB] p-6 transition hover:border-pink-200 hover:shadow-lg sm:flex-row sm:p-8"
         >
           <div className="flex items-center gap-4">
@@ -330,11 +277,11 @@ export function ProductsSection() {
 
             <div>
               <h3 className="font-bold text-gray-800">
-                Danh mục sản phẩm mẹ và bé
+                Danh mục quà tặng mẹ và bé
               </h3>
 
               <p className="mt-1 text-sm text-gray-500">
-                Tìm hiểu các sản phẩm hiện có trong hệ thống.
+                Khám phá những món quà hiện có trong chương trình thành viên.
               </p>
             </div>
           </div>
@@ -348,7 +295,6 @@ export function ProductsSection() {
   );
 }
 
-// CTA
 export function HomeCTASection() {
   return (
     <section className="relative overflow-hidden bg-[#D7407A] px-4 py-16 sm:px-6 sm:py-20">
@@ -357,7 +303,7 @@ export function HomeCTASection() {
 
       <div className="relative mx-auto max-w-3xl text-center">
         <span className="inline-flex rounded-full border border-white/30 bg-white/10 px-4 py-2 text-xs font-bold tracking-widest text-white">
-          ƯU ĐÃI MẸ BÉ MEMBERSHIP
+          CỘNG ĐỒNG BẦU MEMBERSHIP
         </span>
 
         <h2 className="mt-6 text-3xl font-extrabold leading-tight text-white sm:text-4xl lg:text-5xl">
@@ -365,8 +311,8 @@ export function HomeCTASection() {
         </h2>
 
         <p className="mx-auto mt-5 max-w-2xl text-sm leading-7 text-pink-100 sm:text-base">
-          Đăng ký tài khoản để khám phá các mẫu thẻ thành viên và trải nghiệm
-          những quyền lợi dành riêng cho gia đình bạn.
+          Đăng ký tài khoản để khám phá thẻ thành viên Cộng Đồng Bầu và trải
+          nghiệm những quyền lợi, quà tặng dành riêng cho gia đình bạn.
         </p>
 
         <div className="mt-8 flex flex-col justify-center gap-3 sm:flex-row">
@@ -389,7 +335,7 @@ export function HomeCTASection() {
             href={MEMBERSHIP_TEMPLATE_PATH}
             className="inline-flex min-h-12 items-center justify-center rounded-xl border border-white/50 px-7 font-semibold text-white transition hover:bg-white/10"
           >
-            Xem mẫu thẻ thành viên
+            Xem thẻ thành viên
           </Link>
         </div>
       </div>

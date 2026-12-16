@@ -2,22 +2,30 @@ import { NextRequest, NextResponse } from "next/server";
 
 import { layDanhSachSanPham } from "@/server/cong-khai/san-pham";
 
-/**
- * GET: Lấy danh sách sản phẩm có phân trang
- *
- * Query params:
- * - page: Trang hiện tại (mặc định 1)
- * - pageSize: Số sản phẩm mỗi trang (mặc định 12, tối đa 100)
- *
- * Ví dụ:
- * /api/cong-khai/san-pham?page=1&pageSize=12
- */
+function layThamSoSoNguyen(value: string | null, defaultValue: number): number {
+  if (!value || !/^\d+$/.test(value.trim())) {
+    return defaultValue;
+  }
+
+  const parsedValue = Number(value);
+
+  if (!Number.isSafeInteger(parsedValue) || parsedValue < 1) {
+    return defaultValue;
+  }
+
+  return parsedValue;
+}
+
 export async function GET(request: NextRequest) {
   try {
     const searchParams = request.nextUrl.searchParams;
 
-    const page = Number(searchParams.get("page") ?? 1);
-    const pageSize = Number(searchParams.get("pageSize") ?? 12);
+    const page = layThamSoSoNguyen(searchParams.get("page"), 1);
+
+    const pageSize = Math.min(
+      layThamSoSoNguyen(searchParams.get("pageSize"), 12),
+      100,
+    );
 
     const result = await layDanhSachSanPham({
       page,

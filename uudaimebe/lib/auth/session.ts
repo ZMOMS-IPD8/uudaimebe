@@ -4,17 +4,8 @@ import { createHash, randomBytes } from "node:crypto";
 import { cookies } from "next/headers";
 import { db } from "@/lib/db";
 
-// ============================================
-// SESSION CONFIG
-// ============================================
-
 export const SESSION_COOKIE_NAME = "zmoms_session";
-
 export const SESSION_DURATION_SECONDS = 7 * 24 * 60 * 60;
-
-// ============================================
-// TYPES
-// ============================================
 
 export type AccountRole = "admin" | "nhan_vien" | "member";
 
@@ -27,25 +18,38 @@ export type AuthAccount = {
   trang_thai: boolean;
 };
 
-// ============================================
-// TOKEN UTILS
-// ============================================
+type AccountRow = {
+  id: string;
+  ho_ten: string;
+  email: string | null;
+  so_dien_thoai: string | null;
+  vai_tro: string;
+  trang_thai: boolean;
+};
 
 function hashToken(token: string): string {
   return createHash("sha256").update(token).digest("hex");
 }
 
-// ============================================
-// CREATE SESSION
-// ============================================
+function isValidToken(token: string | undefined): token is string {
+  return Boolean(token && /^[a-f0-9]{64}$/i.test(token));
+}
+
+function isAccountRole(role: string): role is AccountRole {
+  return role === "admin" || role === "nhan_vien" || role === "member";
+}
+
+function getCookieOptions(expiresAt: Date) {
+  return {
+    httpOnly: true,
+    secure: process.env.NODE_ENV === "production",
+    sameSite: "lax" as const,
+    path: "/",
+    expires: expiresAt,
+  };
+}
 
 export async function createSession(accountId: string): Promise<void> {
-  const token = randomBytes(32).toString("hex");
-  const tokenHash = hashToken(token);
-
-  const expiresAt = new Date(Date.now() + SESSION_DURATION_SECONDS * 1000);
-
-  // Kiểm tra tài khoản trước khi tạo phiên.
   const accountResult = await db.query(
     `SELECT id
      FROM public.tai_khoan
@@ -59,7 +63,10 @@ export async function createSession(accountId: string): Promise<void> {
     throw new Error("ACCOUNT_NOT_FOUND_OR_INACTIVE");
   }
 
-  // Lưu hash token vào database.
+  const token = randomBytes(32).toString("hex");
+  const tokenHash = hashToken(token);
+  const expiresAt = new Date(Date.now() + SESSION_DURATION_SECONDS * 1000);
+
   await db.query(
     `INSERT INTO public.phien_dang_nhap (
       tai_khoan_id,
@@ -71,19 +78,13 @@ export async function createSession(accountId: string): Promise<void> {
   );
 
   try {
-    // Lưu token gốc vào HttpOnly Cookie.
     const cookieStore = await cookies();
 
     cookieStore.set(SESSION_COOKIE_NAME, token, {
-      httpOnly: true,
-      secure: process.env.NODE_ENV === "production",
-      sameSite: "lax",
-      path: "/",
+      ...getCookieOptions(expiresAt),
       maxAge: SESSION_DURATION_SECONDS,
-      expires: expiresAt,
     });
   } catch (error) {
-    // Nếu không thể thiết lập cookie, thu hồi phiên vừa tạo.
     await db.query(
       `UPDATE public.phien_dang_nhap
        SET thu_hoi_luc = NOW()
@@ -96,16 +97,11 @@ export async function createSession(accountId: string): Promise<void> {
   }
 }
 
-// ============================================
-// GET CURRENT ACCOUNT
-// ============================================
-
 export async function getCurrentAccount(): Promise<AuthAccount | null> {
   const cookieStore = await cookies();
-
   const token = cookieStore.get(SESSION_COOKIE_NAME)?.value;
 
-  if (!token) {
+  if (!isValidToken(token)) {
     return null;
   }
 
@@ -134,12 +130,21 @@ export async function getCurrentAccount(): Promise<AuthAccount | null> {
     return null;
   }
 
-  return result.rows[0] as AuthAccount;
-}
+  const account = result.rows[0] as AccountRow;
 
-// ============================================
-// REQUIRE AUTHENTICATED ACCOUNT
-// ============================================
+  if (!isAccountRole(account.vai_tro)) {
+    return null;
+  }
+
+  return {
+    id: account.id,
+    ho_ten: account.ho_ten,
+    email: account.email,
+    so_dien_thoai: account.so_dien_thoai,
+    vai_tro: account.vai_tro,
+    trang_thai: account.trang_thai,
+  };
+}
 
 export async function requireAccount(): Promise<AuthAccount> {
   const account = await getCurrentAccount();
@@ -150,10 +155,6 @@ export async function requireAccount(): Promise<AuthAccount> {
 
   return account;
 }
-
-// ============================================
-// REQUIRE ROLE
-// ============================================
 
 export async function requireRole(
   allowedRoles: AccountRole[],
@@ -167,18 +168,12 @@ export async function requireRole(
   return account;
 }
 
-// ============================================
-// DESTROY SESSION
-// ============================================
-
 export async function destroySession(): Promise<void> {
   const cookieStore = await cookies();
-
   const token = cookieStore.get(SESSION_COOKIE_NAME)?.value;
 
   try {
-    if (token) {
-      // Thu hồi phiên, không xóa lịch sử đăng nhập.
+    if (isValidToken(token)) {
       await db.query(
         `UPDATE public.phien_dang_nhap
          SET thu_hoi_luc = NOW()
@@ -188,14 +183,19 @@ export async function destroySession(): Promise<void> {
       );
     }
   } finally {
-    // Luôn xóa cookie trên trình duyệt.
     cookieStore.set(SESSION_COOKIE_NAME, "", {
-      httpOnly: true,
-      secure: process.env.NODE_ENV === "production",
-      sameSite: "lax",
-      path: "/",
+      ...getCookieOptions(new Date(0)),
       maxAge: 0,
-      expires: new Date(0),
     });
   }
+}
+
+export async function revokeAllSessions(accountId: string): Promise<void> {
+  await db.query(
+    `UPDATE public.phien_dang_nhap
+     SET thu_hoi_luc = NOW()
+     WHERE tai_khoan_id = $1
+       AND thu_hoi_luc IS NULL`,
+    [accountId],
+  );
 }

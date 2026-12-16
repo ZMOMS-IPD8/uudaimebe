@@ -2,35 +2,34 @@ import "server-only";
 
 import { db } from "@/lib/db";
 
-/* =====================================================
-   TYPES
-===================================================== */
-
 export interface MembershipTemplate {
   id: string;
-  ma_goi: string;
-  ten_goi: string;
+  ma_the: string;
+  ten_the: string;
   slug: string;
   mo_ta: string | null;
   noi_dung_chi_tiet: string | null;
-  anh_goi: string | null;
+  anh_the: string | null;
   anh_bia: string | null;
-  thoi_han_ngay: number | null;
   gia_niem_yet: string;
   gia_ban: string;
+  trang_thai: boolean;
   thu_tu_hien_thi: number | null;
+  ngay_tao: string;
+  ngay_cap_nhat: string;
 }
 
 export interface TemplateProduct {
   id: string;
   ma_san_pham: string;
   ten_san_pham: string;
-  slug: string | null;
+  slug: string;
   mo_ta: string | null;
   anh_san_pham: string | null;
-  anh_phu: string[] | null;
+  anh_phu: string[];
   thuong_hieu: string | null;
   don_vi_tinh: string | null;
+  gia_niem_yet: string;
   so_luong: number;
   thu_tu_hien_thi: number | null;
 }
@@ -56,17 +55,26 @@ export interface PaginatedResult<T> {
   };
 }
 
-/* =====================================================
-   CONSTANTS
-===================================================== */
-
 const PAGE_DEFAULT = 1;
 const PAGE_SIZE_DEFAULT = 12;
 const PAGE_SIZE_MAX = 100;
 
-/* =====================================================
-   HELPER
-===================================================== */
+const MEMBERSHIP_TEMPLATE_FIELDS = `
+  id,
+  ma_the,
+  ten_the,
+  slug,
+  mo_ta,
+  noi_dung_chi_tiet,
+  anh_the,
+  anh_bia,
+  gia_niem_yet,
+  gia_ban,
+  trang_thai,
+  thu_tu_hien_thi,
+  ngay_tao,
+  ngay_cap_nhat
+`;
 
 function getPaginationValues(page?: number, pageSize?: number) {
   const currentPage =
@@ -88,29 +96,6 @@ function getPaginationValues(page?: number, pageSize?: number) {
   };
 }
 
-/* =====================================================
-   SELECT FIELDS
-===================================================== */
-
-const MEMBERSHIP_TEMPLATE_FIELDS = `
-  id,
-  ma_the AS ma_goi,
-  ten_the AS ten_goi,
-  slug,
-  mo_ta,
-  noi_dung_chi_tiet,
-  anh_the AS anh_goi,
-  anh_bia,
-  thoi_han_ngay,
-  gia_niem_yet,
-  gia_ban,
-  thu_tu_hien_thi
-`;
-
-/* =====================================================
-   DANH SÁCH MẪU THẺ THÀNH VIÊN
-===================================================== */
-
 export async function getMembershipTemplates(
   params: PaginationParams = {},
 ): Promise<PaginatedResult<MembershipTemplate>> {
@@ -119,7 +104,6 @@ export async function getMembershipTemplates(
     params.pageSize,
   );
 
-  // Đếm tổng số mẫu thẻ đang hoạt động.
   const countResult = await db.query<{ total: string }>(
     `
       SELECT COUNT(*) AS total
@@ -131,7 +115,6 @@ export async function getMembershipTemplates(
   const totalItems = Number(countResult.rows[0]?.total ?? 0);
   const totalPages = Math.ceil(totalItems / pageSize);
 
-  // Lấy danh sách mẫu thẻ theo trang.
   const result = await db.query<MembershipTemplate>(
     `
       SELECT
@@ -161,10 +144,6 @@ export async function getMembershipTemplates(
   };
 }
 
-/* =====================================================
-   CHI TIẾT MẪU THẺ THÀNH VIÊN
-===================================================== */
-
 export async function getMembershipTemplateBySlug(
   slug: string,
 ): Promise<MembershipTemplateDetail | null> {
@@ -174,7 +153,6 @@ export async function getMembershipTemplateBySlug(
     return null;
   }
 
-  // Lấy thông tin mẫu thẻ.
   const templateResult = await db.query<MembershipTemplate>(
     `
       SELECT
@@ -193,7 +171,6 @@ export async function getMembershipTemplateBySlug(
     return null;
   }
 
-  // Lấy danh sách sản phẩm thuộc mẫu thẻ.
   const productResult = await db.query<TemplateProduct>(
     `
       SELECT
@@ -206,6 +183,7 @@ export async function getMembershipTemplateBySlug(
         sp.anh_phu,
         sp.thuong_hieu,
         sp.don_vi_tinh,
+        sp.gia_niem_yet,
         spt.so_luong,
         spt.thu_tu_hien_thi
       FROM san_pham_trong_mau_the spt

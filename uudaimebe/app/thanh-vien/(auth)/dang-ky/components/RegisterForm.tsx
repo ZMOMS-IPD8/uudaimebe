@@ -8,7 +8,6 @@ import { validateRegister, type RegisterInput } from "@/lib/auth/validation";
 import RegisterFields, {
   type FormData,
   type FormErrors,
-  type MemberType,
 } from "./RegisterFields";
 
 type ApiResponse = {
@@ -43,10 +42,6 @@ export default function RegisterForm() {
   const [loading, setLoading] = useState(false);
   const [message, setMessage] = useState("");
 
-  // ==========================================
-  // UPDATE FIELD
-  // ==========================================
-
   function updateField<K extends keyof FormData>(field: K, value: FormData[K]) {
     setForm((prev) => ({
       ...prev,
@@ -61,11 +56,7 @@ export default function RegisterForm() {
     setMessage("");
   }
 
-  // ==========================================
-  // CHANGE MEMBER TYPE
-  // ==========================================
-
-  function changeMemberType(type: MemberType) {
+  function changeMemberType(type: FormData["loaiThanhVien"]) {
     if (loading || form.loaiThanhVien === type) return;
 
     setForm((prev) => ({
@@ -85,10 +76,6 @@ export default function RegisterForm() {
     setMessage("");
   }
 
-  // ==========================================
-  // SUBMIT
-  // ==========================================
-
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
 
@@ -96,12 +83,6 @@ export default function RegisterForm() {
 
     setMessage("");
     setErrors({});
-
-    const ngayDuSinh =
-      form.loaiThanhVien === "me_bau" ? form.ngayDuSinh : undefined;
-
-    const ngaySinhCuaBe =
-      form.loaiThanhVien === "me_bim" ? form.ngaySinhCuaBe : undefined;
 
     const registerData: RegisterInput = {
       hoTen: form.hoTen,
@@ -111,11 +92,11 @@ export default function RegisterForm() {
       xacNhanMatKhau: form.xacNhanMatKhau,
       loaiThanhVien: form.loaiThanhVien,
       tinhThanhDangSong: form.tinhThanhDangSong,
-
-      ...(form.loaiThanhVien === "me_bau" ? { ngayDuSinh } : { ngaySinhCuaBe }),
+      ...(form.loaiThanhVien === "me_bau"
+        ? { ngayDuSinh: form.ngayDuSinh }
+        : { ngaySinhCuaBe: form.ngaySinhCuaBe }),
     };
 
-    // VALIDATION
     const validation = validateRegister(registerData);
 
     if (!validation.success || !validation.data) {
@@ -124,7 +105,6 @@ export default function RegisterForm() {
       return;
     }
 
-    // TERMS
     if (!agreeTerms) {
       setMessage(
         "Vui lòng đồng ý với Điều khoản sử dụng và Chính sách quyền riêng tư.",
@@ -132,13 +112,8 @@ export default function RegisterForm() {
       return;
     }
 
-    // API PAYLOAD
     const payload: RegisterInput = {
       ...validation.data,
-
-      ...(form.loaiThanhVien === "me_bau"
-        ? { ngayDuSinh: ngayDuSinh! }
-        : { ngaySinhCuaBe: ngaySinhCuaBe! }),
     };
 
     setLoading(true);
@@ -160,8 +135,7 @@ export default function RegisterForm() {
         throw new Error("Máy chủ trả về dữ liệu không hợp lệ.");
       }
 
-      // API ERROR
-      if (!response.ok) {
+      if (!response.ok || !result.success) {
         if (
           result.errors &&
           typeof result.errors === "object" &&
@@ -179,7 +153,6 @@ export default function RegisterForm() {
         return;
       }
 
-      // SUCCESS
       router.push("/thanh-vien/dang-nhap?registered=1");
     } catch (error) {
       console.error("Register error:", error);
@@ -193,10 +166,6 @@ export default function RegisterForm() {
       setLoading(false);
     }
   }
-
-  // ==========================================
-  // RENDER
-  // ==========================================
 
   return (
     <form onSubmit={handleSubmit} noValidate>
@@ -215,7 +184,6 @@ export default function RegisterForm() {
         setShowConfirmPassword={setShowConfirmPassword}
       />
 
-      {/* SUBMIT */}
       <button
         type="submit"
         disabled={loading}

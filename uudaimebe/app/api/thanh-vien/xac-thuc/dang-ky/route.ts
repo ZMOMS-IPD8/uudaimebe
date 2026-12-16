@@ -1,11 +1,9 @@
 import { NextRequest, NextResponse } from "next/server";
 import { registerMember, AuthServiceError } from "@/server/thanh-vien/auth";
-
 import type { RegisterInput } from "@/lib/auth/validation";
 
 export async function POST(request: NextRequest) {
   try {
-    // 1. Đọc dữ liệu gửi lên
     let body: RegisterInput;
 
     try {
@@ -21,10 +19,8 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    // 2. Xử lý đăng ký
     const result = await registerMember(body);
 
-    // 3. Trả kết quả thành công
     return NextResponse.json(
       {
         success: true,
@@ -37,23 +33,21 @@ export async function POST(request: NextRequest) {
             ho_ten: result.account.ho_ten,
             email: result.account.email,
             so_dien_thoai: result.account.so_dien_thoai,
+            vai_tro: result.account.vai_tro,
           },
         },
       },
       { status: 201 },
     );
   } catch (error: unknown) {
-    console.error("[API REGISTER MEMBER]", error);
-
-    // 4. Lỗi nghiệp vụ
     if (error instanceof AuthServiceError) {
       if (error.code === "VALIDATION_ERROR") {
-        let fieldErrors: unknown = {};
+        let errors: Record<string, string> = {};
 
         try {
-          fieldErrors = JSON.parse(error.message);
+          errors = JSON.parse(error.message);
         } catch {
-          fieldErrors = {};
+          errors = {};
         }
 
         return NextResponse.json(
@@ -61,7 +55,7 @@ export async function POST(request: NextRequest) {
             success: false,
             code: "VALIDATION_ERROR",
             message: "Vui lòng kiểm tra lại thông tin đăng ký.",
-            errors: fieldErrors,
+            errors,
           },
           { status: 400 },
         );
@@ -100,7 +94,8 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    // 5. Lỗi hệ thống
+    console.error("[API REGISTER MEMBER]", error);
+
     return NextResponse.json(
       {
         success: false,

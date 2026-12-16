@@ -16,7 +16,7 @@ function TemplateLoading() {
       {Array.from({ length: 3 }).map((_, index) => (
         <div
           key={index}
-          className="overflow-hidden rounded-[28px] border border-pink-100 bg-white"
+          className="overflow-hidden rounded-2xl border border-pink-100 bg-white"
         >
           <div className="aspect-[16/10] animate-pulse bg-pink-50" />
 
@@ -41,7 +41,7 @@ function TemplateError({
   onRetry: () => void;
 }) {
   return (
-    <div className="mt-12 rounded-[28px] border border-red-100 bg-white px-6 py-14 text-center">
+    <div className="mt-12 rounded-2xl border border-red-100 bg-white px-6 py-14 text-center">
       <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-full bg-red-50 text-red-500">
         <RefreshCw size={24} />
       </div>
@@ -68,7 +68,7 @@ function TemplateError({
 
 function TemplateEmpty() {
   return (
-    <div className="mt-12 rounded-[28px] border border-pink-100 bg-white px-6 py-16 text-center">
+    <div className="mt-12 rounded-2xl border border-pink-100 bg-white px-6 py-16 text-center">
       <div className="mx-auto flex h-16 w-16 items-center justify-center rounded-full bg-pink-50 text-[#D7407A]">
         <Package size={28} />
       </div>
@@ -107,7 +107,7 @@ export default function MembershipTemplateList({
           </p>
         </div>
 
-        {!loading && !error && (
+        {!loading && !error && membershipTemplates.length > 0 && (
           <div className="inline-flex items-center gap-2 self-start rounded-full bg-pink-50 px-4 py-2 text-sm font-semibold text-[#D7407A] sm:self-auto">
             <Package size={16} />
             {membershipTemplates.length} mẫu thẻ

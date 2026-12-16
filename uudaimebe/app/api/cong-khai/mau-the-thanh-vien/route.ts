@@ -2,13 +2,51 @@ import { NextRequest, NextResponse } from "next/server";
 
 import { getMembershipTemplates } from "@/server/cong-khai/mau-the-thanh-vien";
 
-/**
- * GET: Lấy danh sách mẫu thẻ thành viên.
- *
- * Query:
- * - page: Trang hiện tại (mặc định 1).
- * - pageSize: Số bản ghi mỗi trang (mặc định 12, tối đa 100).
- */
+const PAGE_DEFAULT = 1;
+const PAGE_SIZE_DEFAULT = 12;
+const PAGE_SIZE_MAX = 100;
+
+interface ErrorResponse {
+  success: false;
+  message: string;
+  data: [];
+  pagination: null;
+}
+
+function isValidPositiveInteger(value: string | null): boolean {
+  if (value === null) {
+    return true;
+  }
+
+  if (!/^\d+$/.test(value)) {
+    return false;
+  }
+
+  const numberValue = Number(value);
+
+  return Number.isSafeInteger(numberValue) && numberValue >= 1;
+}
+
+function createErrorResponse(
+  message: string,
+  status: number,
+): NextResponse<ErrorResponse> {
+  return NextResponse.json(
+    {
+      success: false,
+      message,
+      data: [],
+      pagination: null,
+    },
+    {
+      status,
+      headers: {
+        "Cache-Control": "no-store",
+      },
+    },
+  );
+}
+
 export async function GET(request: NextRequest) {
   try {
     const searchParams = request.nextUrl.searchParams;
@@ -16,34 +54,19 @@ export async function GET(request: NextRequest) {
     const pageParam = searchParams.get("page");
     const pageSizeParam = searchParams.get("pageSize");
 
-    // Kiểm tra tham số phân trang.
-    const isValidPage =
-      pageParam === null ||
-      (/^\d+$/.test(pageParam) &&
-        Number.isSafeInteger(Number(pageParam)) &&
-        Number(pageParam) >= 1);
-
-    const isValidPageSize =
-      pageSizeParam === null ||
-      (/^\d+$/.test(pageSizeParam) &&
-        Number.isSafeInteger(Number(pageSizeParam)) &&
-        Number(pageSizeParam) >= 1 &&
-        Number(pageSizeParam) <= 100);
-
-    if (!isValidPage || !isValidPageSize) {
-      return NextResponse.json(
-        {
-          success: false,
-          message: "Tham số phân trang không hợp lệ.",
-          data: [],
-          pagination: null,
-        },
-        { status: 400 },
-      );
+    if (
+      !isValidPositiveInteger(pageParam) ||
+      !isValidPositiveInteger(pageSizeParam)
+    ) {
+      return createErrorResponse("Tham số phân trang không hợp lệ.", 400);
     }
 
-    const page = pageParam === null ? 1 : Number(pageParam);
-    const pageSize = pageSizeParam === null ? 12 : Number(pageSizeParam);
+    const page = pageParam === null ? PAGE_DEFAULT : Number(pageParam);
+
+    const requestedPageSize =
+      pageSizeParam === null ? PAGE_SIZE_DEFAULT : Number(pageSizeParam);
+
+    const pageSize = Math.min(requestedPageSize, PAGE_SIZE_MAX);
 
     const result = await getMembershipTemplates({
       page,
@@ -57,19 +80,19 @@ export async function GET(request: NextRequest) {
         data: result.data,
         pagination: result.pagination,
       },
-      { status: 200 },
+      {
+        status: 200,
+        headers: {
+          "Cache-Control": "no-store",
+        },
+      },
     );
   } catch (error) {
     console.error("[API MEMBERSHIP TEMPLATE LIST]", error);
 
-    return NextResponse.json(
-      {
-        success: false,
-        message: "Không thể lấy danh sách mẫu thẻ thành viên.",
-        data: [],
-        pagination: null,
-      },
-      { status: 500 },
+    return createErrorResponse(
+      "Hệ thống chưa thể lấy danh sách mẫu thẻ thành viên. Vui lòng thử lại sau.",
+      500,
     );
   }
 }

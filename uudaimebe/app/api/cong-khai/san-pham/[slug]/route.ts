@@ -8,9 +8,6 @@ interface RouteContext {
   }>;
 }
 
-/**
- * GET: Lấy chi tiết sản phẩm theo slug
- */
 export async function GET(_request: NextRequest, { params }: RouteContext) {
   try {
     const { slug } = await params;

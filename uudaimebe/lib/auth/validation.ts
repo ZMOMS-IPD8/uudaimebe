@@ -1,12 +1,3 @@
-/**
- * ZMOMS AUTH VALIDATION
- * Nghiệp vụ đăng ký và đăng nhập Thành viên.
- */
-
-// ============================================
-// TYPES
-// ============================================
-
 export type MemberType = "me_bau" | "me_bim";
 
 export type RegisterInput = {
@@ -37,10 +28,6 @@ export type ValidationResult<T> = {
   data?: T;
   errors: Record<string, string>;
 };
-
-// ============================================
-// PROVINCES - 34 ĐƠN VỊ CẤP TỈNH
-// ============================================
 
 export const PROVINCES = [
   "An Giang",
@@ -81,20 +68,46 @@ export const PROVINCES = [
 
 export type Province = (typeof PROVINCES)[number];
 
+const EMAIL_REGEX =
+  /^[a-zA-Z0-9.!#$%&'*+/=?^_`{|}~-]+@(?:[a-zA-Z0-9](?:[a-zA-Z0-9-]{0,61}[a-zA-Z0-9])?\.)+[a-zA-Z]{2,63}$/;
+
+const PHONE_REGEX = /^0[35789]\d{8}$/;
+const PHONE_LIKE_EMAIL_USERNAME = /^\d{9,11}$/;
+
+const INVALID_EMAIL_DOMAINS: Record<string, string> = {
+  "gmial.com": "gmail.com",
+  "gmai.com": "gmail.com",
+  "gmal.com": "gmail.com",
+  "gamil.com": "gmail.com",
+  "gmail.con": "gmail.com",
+  "gmail.cmo": "gmail.com",
+  "gmail.om": "gmail.com",
+  "gmail.co": "gmail.com",
+  "gmail.vn": "gmail.com",
+  "yaho.com": "yahoo.com",
+  "yahoo.con": "yahoo.com",
+  "yahoo.cmo": "yahoo.com",
+  "yahoo.om": "yahoo.com",
+  "hotmial.com": "hotmail.com",
+  "hotmai.com": "hotmail.com",
+  "hotmil.com": "hotmail.com",
+  "hotmail.con": "hotmail.com",
+  "outlok.com": "outlook.com",
+  "outloo.com": "outlook.com",
+  "outlook.con": "outlook.com",
+  "icloud.con": "icloud.com",
+  "iclould.com": "icloud.com",
+  "protonmai.com": "protonmail.com",
+};
+
+const MIN_PREGNANCY_WEEKS = 26;
+const DAYS_PER_WEEK = 7;
+const MIN_DUE_DATE_DAYS = MIN_PREGNANCY_WEEKS * DAYS_PER_WEEK;
+const MAX_BABY_AGE_MONTHS = 3;
+
 export function isValidProvince(value: string): value is Province {
   return PROVINCES.includes(value as Province);
 }
-
-// ============================================
-// REGEX
-// ============================================
-
-const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-const PHONE_REGEX = /^0[35789]\d{8}$/;
-
-// ============================================
-// NORMALIZE
-// ============================================
 
 export function normalizeEmail(email: string): string {
   return email.trim().toLowerCase();
@@ -120,18 +133,6 @@ export function getLoginIdentifierType(
   return identifier.includes("@") ? "email" : "phone";
 }
 
-// ============================================
-// DATE HELPERS
-// ============================================
-
-/**
- * Chuyển ngày nhập theo DD/MM/YYYY sang YYYY-MM-DD.
- *
- * Ví dụ:
- * 24/07/2027 -> 2027-07-24
- *
- * Trả về null nếu ngày không hợp lệ.
- */
 export function parseVietnameseDate(value?: string): string | null {
   if (!value) return null;
 
@@ -163,9 +164,6 @@ export function parseVietnameseDate(value?: string): string | null {
   ].join("-");
 }
 
-/**
- * Kiểm tra ngày ISO YYYY-MM-DD.
- */
 export function isValidDate(value?: string): boolean {
   if (!value || !/^\d{4}-\d{2}-\d{2}$/.test(value)) {
     return false;
@@ -182,11 +180,7 @@ export function isValidDate(value?: string): boolean {
   );
 }
 
-/**
- * Lấy ngày hiện tại theo múi giờ Việt Nam.
- * Kết quả YYYY-MM-DD.
- */
-function getTodayVietnamDate(): string {
+export function getTodayDate(): string {
   return new Intl.DateTimeFormat("en-CA", {
     timeZone: "Asia/Ho_Chi_Minh",
     year: "numeric",
@@ -195,23 +189,68 @@ function getTodayVietnamDate(): string {
   }).format(new Date());
 }
 
-/**
- * Ngày dự sinh không được nằm trong quá khứ.
- */
-function isTodayOrFuture(value: string): boolean {
-  return value >= getTodayVietnamDate();
+function addDays(value: string, days: number): string {
+  const [year, month, day] = value.split("-").map(Number);
+
+  const date = new Date(Date.UTC(year, month - 1, day));
+  date.setUTCDate(date.getUTCDate() + days);
+
+  return date.toISOString().slice(0, 10);
 }
 
-/**
- * Ngày sinh của bé không được nằm trong tương lai.
- */
-function isTodayOrPast(value: string): boolean {
-  return value <= getTodayVietnamDate();
+function subtractMonths(value: string, months: number): string {
+  const [year, month, day] = value.split("-").map(Number);
+
+  const targetMonthIndex = month - 1 - months;
+  const targetYear = year + Math.floor(targetMonthIndex / 12);
+  const normalizedMonth = ((targetMonthIndex % 12) + 12) % 12;
+
+  const lastDayOfTargetMonth = new Date(
+    Date.UTC(targetYear, normalizedMonth + 1, 0),
+  ).getUTCDate();
+
+  const targetDay = Math.min(day, lastDayOfTargetMonth);
+
+  return [
+    String(targetYear).padStart(4, "0"),
+    String(normalizedMonth + 1).padStart(2, "0"),
+    String(targetDay).padStart(2, "0"),
+  ].join("-");
 }
 
-// ============================================
-// EMAIL VALIDATION
-// ============================================
+function isValidDueDate(value: string): boolean {
+  const today = getTodayDate();
+  const minimumDueDate = addDays(today, MIN_DUE_DATE_DAYS);
+
+  return value >= minimumDueDate;
+}
+
+function isValidBabyBirthDate(value: string): boolean {
+  const today = getTodayDate();
+  const earliestBirthDate = subtractMonths(today, MAX_BABY_AGE_MONTHS);
+
+  return value >= earliestBirthDate && value <= today;
+}
+
+function validateEmailDomain(domain: string): string | null {
+  if (INVALID_EMAIL_DOMAINS[domain]) {
+    return `Tên miền email không chính xác. Bạn có muốn sử dụng ${INVALID_EMAIL_DOMAINS[domain]} không?`;
+  }
+
+  const labels = domain.split(".");
+
+  if (labels.length < 2) {
+    return "Tên miền email không hợp lệ";
+  }
+
+  const topLevelDomain = labels[labels.length - 1];
+
+  if (!/^[a-zA-Z]{2,63}$/.test(topLevelDomain)) {
+    return "Phần đuôi tên miền email không hợp lệ";
+  }
+
+  return null;
+}
 
 export function validateEmail(email: string): string | null {
   const normalized = normalizeEmail(email);
@@ -221,15 +260,31 @@ export function validateEmail(email: string): string | null {
   }
 
   if (normalized.length > 254 || !EMAIL_REGEX.test(normalized)) {
-    return "Email không hợp lệ";
+    return "Email không đúng định dạng. Vui lòng kiểm tra lại";
+  }
+
+  const [username, domain] = normalized.split("@");
+
+  if (PHONE_LIKE_EMAIL_USERNAME.test(username)) {
+    return "Email không được sử dụng số điện thoại làm tên tài khoản";
+  }
+
+  if (
+    username.startsWith(".") ||
+    username.endsWith(".") ||
+    username.includes("..")
+  ) {
+    return "Tên tài khoản email không hợp lệ";
+  }
+
+  const domainError = validateEmailDomain(domain);
+
+  if (domainError) {
+    return domainError;
   }
 
   return null;
 }
-
-// ============================================
-// PHONE VALIDATION
-// ============================================
 
 export function validatePhone(phone: string): string | null {
   const normalized = normalizePhone(phone);
@@ -244,10 +299,6 @@ export function validatePhone(phone: string): string | null {
 
   return null;
 }
-
-// ============================================
-// PASSWORD VALIDATION
-// ============================================
 
 export function validatePassword(password: string): string | null {
   if (!password) {
@@ -265,10 +316,6 @@ export function validatePassword(password: string): string | null {
   return null;
 }
 
-// ============================================
-// REGISTER VALIDATION
-// ============================================
-
 export function validateRegister(
   input: RegisterInput,
 ): ValidationResult<RegisterInput> {
@@ -279,42 +326,36 @@ export function validateRegister(
   const soDienThoai = normalizePhone(input.soDienThoai ?? "");
   const tinhThanhDangSong = (input.tinhThanhDangSong ?? "").trim();
 
-  // Họ tên
   if (!hoTen) {
     errors.hoTen = "Vui lòng nhập họ và tên";
   } else if (hoTen.length > 150) {
     errors.hoTen = "Họ tên không được vượt quá 150 ký tự";
   }
 
-  // Email
   const emailError = validateEmail(email);
 
   if (emailError) {
     errors.email = emailError;
   }
 
-  // Số điện thoại
   const phoneError = validatePhone(soDienThoai);
 
   if (phoneError) {
     errors.soDienThoai = phoneError;
   }
 
-  // Mật khẩu
   const passwordError = validatePassword(input.matKhau ?? "");
 
   if (passwordError) {
     errors.matKhau = passwordError;
   }
 
-  // Xác nhận mật khẩu
   if (!input.xacNhanMatKhau) {
     errors.xacNhanMatKhau = "Vui lòng xác nhận mật khẩu";
   } else if (input.matKhau !== input.xacNhanMatKhau) {
     errors.xacNhanMatKhau = "Mật khẩu xác nhận không khớp";
   }
 
-  // Loại thành viên
   const isMeBau = input.loaiThanhVien === "me_bau";
   const isMeBim = input.loaiThanhVien === "me_bim";
 
@@ -322,25 +363,23 @@ export function validateRegister(
     errors.loaiThanhVien = "Vui lòng chọn loại thành viên";
   }
 
-  // Ngày dự sinh
   if (isMeBau) {
     if (!isValidDate(input.ngayDuSinh)) {
       errors.ngayDuSinh = "Ngày dự sinh không hợp lệ";
-    } else if (!isTodayOrFuture(input.ngayDuSinh!)) {
-      errors.ngayDuSinh = "Ngày dự sinh không được nằm trong quá khứ";
+    } else if (!isValidDueDate(input.ngayDuSinh!)) {
+      errors.ngayDuSinh =
+        "Ngày dự sinh phải cách ngày đăng ký ít nhất 26 tuần (182 ngày)";
     }
   }
 
-  // Ngày sinh của bé
   if (isMeBim) {
     if (!isValidDate(input.ngaySinhCuaBe)) {
       errors.ngaySinhCuaBe = "Ngày sinh của bé không hợp lệ";
-    } else if (!isTodayOrPast(input.ngaySinhCuaBe!)) {
-      errors.ngaySinhCuaBe = "Ngày sinh của bé không được nằm trong tương lai";
+    } else if (!isValidBabyBirthDate(input.ngaySinhCuaBe!)) {
+      errors.ngaySinhCuaBe = "Chỉ tiếp nhận bé từ 3 tháng tuổi trở xuống";
     }
   }
 
-  // Tỉnh/thành phố
   if (!tinhThanhDangSong) {
     errors.tinhThanhDangSong = "Vui lòng chọn tỉnh/thành đang sống";
   } else if (!isValidProvince(tinhThanhDangSong)) {
@@ -374,10 +413,6 @@ export function validateRegister(
   };
 }
 
-// ============================================
-// LOGIN VALIDATION
-// ============================================
-
 export function validateLogin(input: LoginInput): ValidationResult<LoginInput> {
   const errors: Record<string, string> = {};
 
@@ -390,7 +425,9 @@ export function validateLogin(input: LoginInput): ValidationResult<LoginInput> {
     const identifierType = getLoginIdentifierType(identifier);
 
     if (identifierType === "email") {
-      if (validateEmail(identifier)) {
+      const emailError = validateEmail(identifier);
+
+      if (emailError) {
         errors.identifier = "Email đăng nhập không hợp lệ";
       }
     } else if (validatePhone(identifier)) {
@@ -421,10 +458,6 @@ export function validateLogin(input: LoginInput): ValidationResult<LoginInput> {
   };
 }
 
-// ============================================
-// FORGOT PASSWORD VALIDATION
-// ============================================
-
 export function validateForgotPassword(
   input: ForgotPasswordInput,
 ): ValidationResult<ForgotPasswordInput> {
@@ -438,7 +471,9 @@ export function validateForgotPassword(
     const identifierType = getLoginIdentifierType(identifier);
 
     if (identifierType === "email") {
-      if (validateEmail(identifier)) {
+      const emailError = validateEmail(identifier);
+
+      if (emailError) {
         errors.identifier = "Email không hợp lệ";
       }
     } else if (validatePhone(identifier)) {

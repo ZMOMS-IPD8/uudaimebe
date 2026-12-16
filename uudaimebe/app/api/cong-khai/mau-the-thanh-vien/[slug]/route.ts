@@ -8,42 +8,55 @@ interface RouteContext {
   }>;
 }
 
-/**
- * GET: Lấy chi tiết mẫu thẻ thành viên theo slug.
- *
- * Response:
- * - Thông tin mẫu thẻ.
- * - Giá niêm yết.
- * - Giá bán.
- * - Mô tả và nội dung chi tiết.
- * - Danh sách sản phẩm thuộc mẫu thẻ.
- */
+interface ErrorResponse {
+  success: false;
+  message: string;
+  data: null;
+}
+
+function createErrorResponse(
+  message: string,
+  status: number,
+): NextResponse<ErrorResponse> {
+  return NextResponse.json(
+    {
+      success: false,
+      message,
+      data: null,
+    },
+    {
+      status,
+      headers: {
+        "Cache-Control": "no-store",
+      },
+    },
+  );
+}
+
+function isValidSlug(slug: string): boolean {
+  return (
+    slug.length > 0 &&
+    slug.length <= 220 &&
+    /^[a-z0-9]+(?:-[a-z0-9]+)*$/i.test(slug)
+  );
+}
+
 export async function GET(_request: NextRequest, { params }: RouteContext) {
   try {
     const { slug } = await params;
-    const normalizedSlug = slug?.trim();
 
-    if (!normalizedSlug) {
-      return NextResponse.json(
-        {
-          success: false,
-          message: "Slug mẫu thẻ thành viên không hợp lệ.",
-          data: null,
-        },
-        { status: 400 },
-      );
+    const normalizedSlug = typeof slug === "string" ? slug.trim() : "";
+
+    if (!isValidSlug(normalizedSlug)) {
+      return createErrorResponse("Slug mẫu thẻ thành viên không hợp lệ.", 400);
     }
 
-    const data = await getMembershipTemplateBySlug(normalizedSlug);
+    const template = await getMembershipTemplateBySlug(normalizedSlug);
 
-    if (!data) {
-      return NextResponse.json(
-        {
-          success: false,
-          message: "Không tìm thấy mẫu thẻ thành viên.",
-          data: null,
-        },
-        { status: 404 },
+    if (!template) {
+      return createErrorResponse(
+        "Không tìm thấy mẫu thẻ thành viên hoặc mẫu thẻ đã ngừng hoạt động.",
+        404,
       );
     }
 
@@ -51,20 +64,21 @@ export async function GET(_request: NextRequest, { params }: RouteContext) {
       {
         success: true,
         message: "Lấy chi tiết mẫu thẻ thành viên thành công.",
-        data,
+        data: template,
       },
-      { status: 200 },
+      {
+        status: 200,
+        headers: {
+          "Cache-Control": "no-store",
+        },
+      },
     );
   } catch (error) {
     console.error("[API MEMBERSHIP TEMPLATE DETAIL]", error);
 
-    return NextResponse.json(
-      {
-        success: false,
-        message: "Không thể lấy chi tiết mẫu thẻ thành viên.",
-        data: null,
-      },
-      { status: 500 },
+    return createErrorResponse(
+      "Hệ thống chưa thể lấy chi tiết mẫu thẻ thành viên. Vui lòng thử lại sau.",
+      500,
     );
   }
 }

@@ -1,22 +1,30 @@
 import { NextRequest, NextResponse } from "next/server";
 import { loginMember, AuthServiceError } from "@/server/thanh-vien/auth";
-
 import type { LoginInput } from "@/lib/auth/validation";
 
 export async function POST(request: NextRequest) {
   try {
-    // 1. Nhận dữ liệu đăng nhập
-    const body = (await request.json()) as LoginInput;
+    let body: LoginInput;
 
-    // 2. Gọi service đăng nhập
-    // loginMember tự validate, kiểm tra tài khoản,
-    // mật khẩu, trạng thái, vai trò và tạo session.
+    try {
+      body = (await request.json()) as LoginInput;
+    } catch {
+      return NextResponse.json(
+        {
+          success: false,
+          code: "INVALID_REQUEST",
+          message: "Dữ liệu gửi lên không hợp lệ.",
+        },
+        { status: 400 },
+      );
+    }
+
     const account = await loginMember(body);
 
-    // 3. Trả kết quả thành công
     return NextResponse.json(
       {
         success: true,
+        code: "LOGIN_SUCCESS",
         message: "Đăng nhập thành công.",
         data: {
           account: {
@@ -31,11 +39,9 @@ export async function POST(request: NextRequest) {
       { status: 200 },
     );
   } catch (error: unknown) {
-    console.error("[API LOGIN MEMBER]", error);
-
-    // 4. Xử lý lỗi nghiệp vụ
     if (error instanceof AuthServiceError) {
       let status = 400;
+      let message: string | Record<string, string> = error.message;
 
       switch (error.code) {
         case "INVALID_CREDENTIALS":
@@ -43,42 +49,40 @@ export async function POST(request: NextRequest) {
           break;
 
         case "ACCOUNT_INACTIVE":
-          status = 403;
-          break;
-
         case "FORBIDDEN":
           status = 403;
           break;
 
         case "VALIDATION_ERROR":
           status = 400;
+
+          try {
+            message = JSON.parse(error.message);
+          } catch {
+            message = error.message;
+          }
           break;
 
         default:
           status = 400;
       }
 
-      let message: string | object = error.message;
-
-      if (error.code === "VALIDATION_ERROR") {
-        try {
-          message = JSON.parse(error.message);
-        } catch {
-          message = error.message;
-        }
-      }
-
       return NextResponse.json(
         {
           success: false,
           code: error.code,
-          message,
+          message:
+            error.code === "VALIDATION_ERROR"
+              ? "Vui lòng kiểm tra lại thông tin đăng nhập."
+              : message,
+          ...(error.code === "VALIDATION_ERROR" ? { errors: message } : {}),
         },
         { status },
       );
     }
 
-    // 5. Lỗi hệ thống
+    console.error("[API LOGIN MEMBER]", error);
+
     return NextResponse.json(
       {
         success: false,

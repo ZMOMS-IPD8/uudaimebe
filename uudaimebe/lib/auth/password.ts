@@ -2,10 +2,6 @@ import "server-only";
 
 import argon2 from "argon2";
 
-/**
- * Mã hóa mật khẩu bằng Argon2id.
- * Đồng bộ thông số với hash đã tạo trong Supabase.
- */
 export async function hashPassword(password: string): Promise<string> {
   if (typeof password !== "string" || password.length < 8) {
     throw new Error("Mật khẩu phải có ít nhất 8 ký tự");
@@ -19,9 +15,6 @@ export async function hashPassword(password: string): Promise<string> {
   });
 }
 
-/**
- * Xác minh mật khẩu với hash đã lưu trong database.
- */
 export async function verifyPassword(
   passwordHash: string,
   password: string,

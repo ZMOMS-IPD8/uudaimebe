@@ -57,7 +57,6 @@ export default function RegisterFields({
 
   return (
     <div>
-      {/* HEADING */}
       <div className="mb-6">
         <span className="mb-2 inline-flex rounded-full bg-[#fff0f5] px-3 py-1 text-xs font-bold text-[#d52e73]">
           ZMOMS MEMBER
@@ -74,7 +73,6 @@ export default function RegisterFields({
       </div>
 
       <div className="space-y-4">
-        {/* HỌ TÊN */}
         <div>
           <label htmlFor="hoTen" className={labelClass}>
             Họ và tên *
@@ -97,7 +95,6 @@ export default function RegisterFields({
           {errors.hoTen && <p className={errorClass}>{errors.hoTen}</p>}
         </div>
 
-        {/* EMAIL */}
         <div>
           <label htmlFor="email" className={labelClass}>
             Email *
@@ -120,7 +117,6 @@ export default function RegisterFields({
           {errors.email && <p className={errorClass}>{errors.email}</p>}
         </div>
 
-        {/* PHONE */}
         <div>
           <label htmlFor="soDienThoai" className={labelClass}>
             Số điện thoại *
@@ -160,7 +156,6 @@ export default function RegisterFields({
           )}
         </div>
 
-        {/* PASSWORD */}
         <div>
           <label htmlFor="matKhau" className={labelClass}>
             Tạo mật khẩu *
@@ -184,7 +179,8 @@ export default function RegisterFields({
             <button
               type="button"
               onClick={() => setShowPassword(!showPassword)}
-              className="absolute right-4 top-1/2 -translate-y-1/2 text-xs font-semibold text-[#c45b83]"
+              disabled={loading}
+              className="absolute right-4 top-1/2 -translate-y-1/2 text-xs font-semibold text-[#c45b83] disabled:opacity-50"
               aria-label={showPassword ? "Ẩn mật khẩu" : "Hiện mật khẩu"}
             >
               {showPassword ? "Ẩn" : "Hiện"}
@@ -194,7 +190,6 @@ export default function RegisterFields({
           {errors.matKhau && <p className={errorClass}>{errors.matKhau}</p>}
         </div>
 
-        {/* CONFIRM PASSWORD */}
         <div>
           <label htmlFor="xacNhanMatKhau" className={labelClass}>
             Xác nhận mật khẩu *
@@ -218,7 +213,8 @@ export default function RegisterFields({
             <button
               type="button"
               onClick={() => setShowConfirmPassword(!showConfirmPassword)}
-              className="absolute right-4 top-1/2 -translate-y-1/2 text-xs font-semibold text-[#c45b83]"
+              disabled={loading}
+              className="absolute right-4 top-1/2 -translate-y-1/2 text-xs font-semibold text-[#c45b83] disabled:opacity-50"
               aria-label={
                 showConfirmPassword
                   ? "Ẩn mật khẩu xác nhận"
@@ -234,7 +230,6 @@ export default function RegisterFields({
           )}
         </div>
 
-        {/* MEMBER TYPE */}
         <div>
           <label className={labelClass}>Bạn hiện là *</label>
 
@@ -273,7 +268,6 @@ export default function RegisterFields({
           )}
         </div>
 
-        {/* NGÀY DỰ SINH - MẸ BẦU */}
         {form.loaiThanhVien === "me_bau" && (
           <div>
             <label htmlFor="ngayDuSinh" className={labelClass}>
@@ -301,7 +295,6 @@ export default function RegisterFields({
           </div>
         )}
 
-        {/* NGÀY SINH CỦA BÉ - MẸ BỈM */}
         {form.loaiThanhVien === "me_bim" && (
           <div>
             <label htmlFor="ngaySinhCuaBe" className={labelClass}>
@@ -329,7 +322,6 @@ export default function RegisterFields({
           </div>
         )}
 
-        {/* PROVINCE */}
         <div>
           <label htmlFor="tinhThanhDangSong" className={labelClass}>
             Tỉnh/Thành phố đang sống *
@@ -360,7 +352,6 @@ export default function RegisterFields({
           )}
         </div>
 
-        {/* TERMS */}
         <div>
           <label className="flex cursor-pointer items-start gap-2.5 pt-1">
             <input
@@ -391,7 +382,6 @@ export default function RegisterFields({
           </label>
         </div>
 
-        {/* MESSAGE */}
         {message && (
           <div
             role="alert"
@@ -403,7 +393,6 @@ export default function RegisterFields({
         )}
       </div>
 
-      {/* LOGIN LINK */}
       <p className="mt-6 text-center text-sm text-[#8b707c]">
         Bạn đã có tài khoản?{" "}
         <Link

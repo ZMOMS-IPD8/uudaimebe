@@ -1,15 +1,34 @@
 import Image from "next/image";
 import Link from "next/link";
+import { Suspense } from "react";
+import { getCurrentAccount } from "@/lib/auth/session";
 
-const MEMBERSHIP_TEMPLATE_PATH = "/mau-the-thanh-vien";
 const MEMBER_REGISTER_PATH = "/thanh-vien/dang-ky";
 const MEMBER_LOGIN_PATH = "/thanh-vien/dang-nhap";
+const MEMBER_DASHBOARD_PATH = "/thanh-vien";
 
-export function HomeHeader() {
+const navigationLinks = [
+  { href: "/", label: "Trang chủ" },
+  { href: "/#quyen-loi", label: "Quyền lợi" },
+  {
+    href: "/mau-the-thanh-vien",
+    label: "Thẻ thành viên Cộng Đồng Bầu",
+  },
+  { href: "/san-pham", label: "Quà tặng" },
+  { href: "/doi-tac", label: "Đối tác" },
+  { href: "/lop-hoc", label: "Lớp học" },
+  { href: "/lien-he", label: "Liên hệ" },
+];
+
+async function HomeHeaderContent() {
+  const account = await getCurrentAccount();
+  const isLoggedIn = account?.vai_tro === "member";
+  const memberName = isLoggedIn ? account.ho_ten || "Thành viên" : "";
+  const memberInitial = memberName.trim().charAt(0).toUpperCase() || "T";
+
   return (
     <header className="sticky top-0 z-50 border-b border-pink-100/80 bg-white/95 backdrop-blur-xl">
       <div className="mx-auto flex min-h-[72px] max-w-[1440px] items-center justify-between gap-4 px-4 sm:px-6 lg:px-10">
-        {/* LOGO */}
         <Link href="/" className="flex shrink-0 items-center gap-2.5">
           <div className="relative h-11 w-11 overflow-hidden rounded-xl">
             <Image
@@ -31,104 +50,103 @@ export function HomeHeader() {
           </div>
         </Link>
 
-        {/* DESKTOP NAVIGATION */}
-        <nav className="hidden items-center gap-7 text-sm font-semibold text-gray-600 lg:flex">
-          <Link href="/" className="text-[#D7407A]">
-            Trang chủ
-          </Link>
-
-          <Link href="/#quyen-loi" className="transition hover:text-[#D7407A]">
-            Quyền lợi
-          </Link>
-
-          <Link
-            href={MEMBERSHIP_TEMPLATE_PATH}
-            className="transition hover:text-[#D7407A]"
-          >
-            Mẫu thẻ thành viên
-          </Link>
-
-          <Link href="/san-pham" className="transition hover:text-[#D7407A]">
-            Sản phẩm
-          </Link>
-
-          <Link href="/lien-he" className="transition hover:text-[#D7407A]">
-            Liên hệ
-          </Link>
+        <nav className="hidden items-center gap-5 text-sm font-semibold text-gray-600 xl:flex">
+          {navigationLinks.map((item) => (
+            <Link
+              key={item.href}
+              href={item.href}
+              className="whitespace-nowrap transition hover:text-[#D7407A]"
+            >
+              {item.label}
+            </Link>
+          ))}
         </nav>
 
-        {/* DESKTOP ACTIONS */}
-        <div className="hidden items-center gap-3 sm:flex">
-          <Link
-            href={MEMBER_LOGIN_PATH}
-            className="rounded-full px-4 py-2.5 text-sm font-semibold text-[#D7407A] transition hover:bg-pink-50"
-          >
-            Đăng nhập
-          </Link>
+        <div className="hidden shrink-0 items-center gap-3 sm:flex">
+          {isLoggedIn ? (
+            <Link
+              href={MEMBER_DASHBOARD_PATH}
+              className="flex max-w-[220px] items-center gap-2 rounded-full border border-pink-100 px-3 py-2 transition hover:bg-pink-50"
+            >
+              <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-pink-100 text-sm font-bold text-[#D7407A]">
+                {memberInitial}
+              </span>
 
-          <Link
-            href={MEMBER_REGISTER_PATH}
-            className="rounded-full bg-[#D7407A] px-5 py-2.5 text-sm font-semibold text-white shadow-md shadow-pink-200 transition hover:bg-[#C33169]"
-          >
-            Tham gia ngay
-          </Link>
-        </div>
-
-        {/* MOBILE MENU */}
-        <details className="relative sm:hidden">
-          <summary className="flex h-10 w-10 cursor-pointer list-none items-center justify-center rounded-xl border border-pink-100 text-[#D7407A]">
-            <span className="text-xl">☰</span>
-          </summary>
-
-          <div className="absolute right-0 top-12 z-50 w-64 rounded-2xl border border-pink-100 bg-white p-3 shadow-xl">
-            <nav className="flex flex-col text-sm font-medium">
-              <Link href="/" className="rounded-lg px-4 py-3 hover:bg-pink-50">
-                Trang chủ
-              </Link>
-
-              <Link
-                href="/#quyen-loi"
-                className="rounded-lg px-4 py-3 hover:bg-pink-50"
-              >
-                Quyền lợi
-              </Link>
-
-              <Link
-                href={MEMBERSHIP_TEMPLATE_PATH}
-                className="rounded-lg px-4 py-3 hover:bg-pink-50"
-              >
-                Mẫu thẻ thành viên
-              </Link>
-
-              <Link
-                href="/san-pham"
-                className="rounded-lg px-4 py-3 hover:bg-pink-50"
-              >
-                Sản phẩm
-              </Link>
-
-              <Link
-                href="/lien-he"
-                className="rounded-lg px-4 py-3 hover:bg-pink-50"
-              >
-                Liên hệ
-              </Link>
-
-              <div className="my-2 border-t border-pink-100" />
-
+              <span className="max-w-[150px] truncate text-sm font-semibold text-[#D7407A]">
+                {memberName}
+              </span>
+            </Link>
+          ) : (
+            <>
               <Link
                 href={MEMBER_LOGIN_PATH}
-                className="rounded-lg px-4 py-3 font-semibold text-[#D7407A] hover:bg-pink-50"
+                className="rounded-full px-4 py-2.5 text-sm font-semibold text-[#D7407A] transition hover:bg-pink-50"
               >
                 Đăng nhập
               </Link>
 
               <Link
                 href={MEMBER_REGISTER_PATH}
-                className="rounded-xl bg-[#D7407A] px-4 py-3 text-center font-semibold text-white transition hover:bg-[#C33169]"
+                className="rounded-full bg-[#D7407A] px-5 py-2.5 text-sm font-semibold text-white shadow-md shadow-pink-200 transition hover:bg-[#C33169]"
               >
-                Đăng ký thành viên
+                Tham gia ngay
               </Link>
+            </>
+          )}
+        </div>
+
+        <details className="relative sm:hidden">
+          <summary className="flex h-10 w-10 cursor-pointer list-none items-center justify-center rounded-xl border border-pink-100 text-[#D7407A]">
+            <span className="text-xl">☰</span>
+          </summary>
+
+          <div className="absolute right-0 top-12 z-50 max-h-[80vh] w-72 overflow-y-auto rounded-2xl border border-pink-100 bg-white p-3 shadow-xl">
+            <nav className="flex flex-col text-sm font-medium">
+              {navigationLinks.map((item) => (
+                <Link
+                  key={item.href}
+                  href={item.href}
+                  className="rounded-lg px-4 py-3 transition hover:bg-pink-50 hover:text-[#D7407A]"
+                >
+                  {item.label}
+                </Link>
+              ))}
+
+              <div className="my-2 border-t border-pink-100" />
+
+              {isLoggedIn ? (
+                <Link
+                  href={MEMBER_DASHBOARD_PATH}
+                  className="flex items-center gap-3 rounded-xl bg-pink-50 px-4 py-3 font-semibold text-[#D7407A]"
+                >
+                  <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-white text-sm font-bold">
+                    {memberInitial}
+                  </span>
+
+                  <span className="min-w-0">
+                    <span className="block text-xs font-normal text-gray-500">
+                      Xin chào,
+                    </span>
+                    <span className="block truncate">{memberName}</span>
+                  </span>
+                </Link>
+              ) : (
+                <>
+                  <Link
+                    href={MEMBER_LOGIN_PATH}
+                    className="rounded-lg px-4 py-3 font-semibold text-[#D7407A] transition hover:bg-pink-50"
+                  >
+                    Đăng nhập
+                  </Link>
+
+                  <Link
+                    href={MEMBER_REGISTER_PATH}
+                    className="rounded-xl bg-[#D7407A] px-4 py-3 text-center font-semibold text-white transition hover:bg-[#C33169]"
+                  >
+                    Đăng ký thành viên
+                  </Link>
+                </>
+              )}
             </nav>
           </div>
         </details>
@@ -137,11 +155,30 @@ export function HomeHeader() {
   );
 }
 
+export function HomeHeader() {
+  return (
+    <Suspense
+      fallback={
+        <header className="sticky top-0 z-50 border-b border-pink-100/80 bg-white/95 backdrop-blur-xl">
+          <div className="mx-auto flex min-h-[72px] max-w-[1440px] items-center px-4 sm:px-6 lg:px-10">
+            <div className="h-10 w-10 animate-pulse rounded-xl bg-pink-100" />
+            <div className="ml-3 space-y-2">
+              <div className="h-4 w-28 animate-pulse rounded bg-pink-100" />
+              <div className="h-3 w-36 animate-pulse rounded bg-pink-50" />
+            </div>
+          </div>
+        </header>
+      }
+    >
+      <HomeHeaderContent />
+    </Suspense>
+  );
+}
+
 export function HomeFooter() {
   return (
     <footer className="bg-[#29212A] px-4 py-10 text-white sm:px-6">
       <div className="mx-auto flex max-w-[1200px] flex-col justify-between gap-8 md:flex-row">
-        {/* BRAND */}
         <div className="max-w-sm">
           <Link href="/" className="flex items-center gap-3">
             <div className="relative h-12 w-12 overflow-hidden rounded-xl bg-white p-1">
@@ -168,34 +205,39 @@ export function HomeFooter() {
           </p>
         </div>
 
-        {/* FOOTER LINKS */}
-        <div className="grid grid-cols-2 gap-x-12 gap-y-7 text-sm sm:grid-cols-3">
-          {/* DISCOVER */}
+        <div className="grid grid-cols-2 gap-x-10 gap-y-8 text-sm sm:grid-cols-3">
           <div>
             <p className="font-bold text-white">Khám phá</p>
-
             <div className="mt-4 flex flex-col gap-3 text-gray-400">
-              <Link href="/" className="transition hover:text-white">
-                Trang chủ
-              </Link>
-
-              <Link
-                href={MEMBERSHIP_TEMPLATE_PATH}
-                className="transition hover:text-white"
-              >
-                Mẫu thẻ thành viên
-              </Link>
-
-              <Link href="/san-pham" className="transition hover:text-white">
-                Sản phẩm
-              </Link>
+              {navigationLinks.slice(0, 4).map((item) => (
+                <Link
+                  key={item.href}
+                  href={item.href}
+                  className="transition hover:text-white"
+                >
+                  {item.label}
+                </Link>
+              ))}
             </div>
           </div>
 
-          {/* ACCOUNT */}
           <div>
-            <p className="font-bold text-white">Tài khoản</p>
+            <p className="font-bold text-white">Chương trình</p>
+            <div className="mt-4 flex flex-col gap-3 text-gray-400">
+              {navigationLinks.slice(4, 7).map((item) => (
+                <Link
+                  key={item.href}
+                  href={item.href}
+                  className="transition hover:text-white"
+                >
+                  {item.label}
+                </Link>
+              ))}
+            </div>
+          </div>
 
+          <div>
+            <p className="font-bold text-white">Tài khoản & hỗ trợ</p>
             <div className="mt-4 flex flex-col gap-3 text-gray-400">
               <Link
                 href={MEMBER_REGISTER_PATH}
@@ -210,14 +252,7 @@ export function HomeFooter() {
               >
                 Đăng nhập
               </Link>
-            </div>
-          </div>
 
-          {/* SUPPORT */}
-          <div>
-            <p className="font-bold text-white">Hỗ trợ</p>
-
-            <div className="mt-4 flex flex-col gap-3 text-gray-400">
               <Link href="/lien-he" className="transition hover:text-white">
                 Liên hệ
               </Link>

@@ -4,7 +4,6 @@ import {
   HeroBanner,
   IntroSection,
   BenefitsSection,
-  MembershipJourneySection,
   MembershipSection,
   ProductsSection,
   HomeCTASection,
@@ -18,7 +17,6 @@ export default function Home() {
       <HeroBanner />
       <IntroSection />
       <BenefitsSection />
-      <MembershipJourneySection />
       <MembershipSection />
       <ProductsSection />
       <HomeCTASection />
