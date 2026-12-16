@@ -1,8 +1,12 @@
+import { connection } from "next/server";
 import { NextResponse } from "next/server";
+
 import { getCurrentMember } from "@/server/thanh-vien/auth";
 
 export async function GET() {
   try {
+    await connection();
+
     const member = await getCurrentMember();
 
     if (!member) {
@@ -13,7 +17,12 @@ export async function GET() {
           message: "Bạn chưa đăng nhập hoặc phiên đăng nhập đã hết hạn.",
           data: null,
         },
-        { status: 401 },
+        {
+          status: 401,
+          headers: {
+            "Cache-Control": "no-store",
+          },
+        },
       );
     }
 
@@ -44,7 +53,12 @@ export async function GET() {
             : null,
         },
       },
-      { status: 200 },
+      {
+        status: 200,
+        headers: {
+          "Cache-Control": "no-store",
+        },
+      },
     );
   } catch (error: unknown) {
     console.error("[API GET CURRENT MEMBER]", error);
@@ -56,7 +70,12 @@ export async function GET() {
         message: "Không thể lấy thông tin tài khoản. Vui lòng thử lại sau.",
         data: null,
       },
-      { status: 500 },
+      {
+        status: 500,
+        headers: {
+          "Cache-Control": "no-store",
+        },
+      },
     );
   }
 }

@@ -1,9 +1,10 @@
+import { connection } from "next/server";
 import { NextRequest, NextResponse } from "next/server";
 
 import { layDanhSachSanPham } from "@/server/cong-khai/san-pham";
 
 function layThamSoSoNguyen(value: string | null, defaultValue: number): number {
-  if (!value || !/^\d+$/.test(value.trim())) {
+  if (value === null || !/^\d+$/.test(value.trim())) {
     return defaultValue;
   }
 
@@ -17,8 +18,10 @@ function layThamSoSoNguyen(value: string | null, defaultValue: number): number {
 }
 
 export async function GET(request: NextRequest) {
+  await connection();
+
   try {
-    const searchParams = request.nextUrl.searchParams;
+    const searchParams = new URL(request.url).searchParams;
 
     const page = layThamSoSoNguyen(searchParams.get("page"), 1);
 
@@ -40,7 +43,12 @@ export async function GET(request: NextRequest) {
         pagination: result.pagination,
         total: result.pagination.totalItems,
       },
-      { status: 200 },
+      {
+        status: 200,
+        headers: {
+          "Cache-Control": "no-store",
+        },
+      },
     );
   } catch (error) {
     console.error("[API PRODUCT LIST]", error);
@@ -60,7 +68,12 @@ export async function GET(request: NextRequest) {
         },
         total: 0,
       },
-      { status: 500 },
+      {
+        status: 500,
+        headers: {
+          "Cache-Control": "no-store",
+        },
+      },
     );
   }
 }

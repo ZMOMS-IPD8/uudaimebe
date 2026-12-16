@@ -1,3 +1,4 @@
+import { connection } from "next/server";
 import { NextRequest, NextResponse } from "next/server";
 
 import { getMembershipTemplates } from "@/server/cong-khai/mau-the-thanh-vien";
@@ -48,8 +49,10 @@ function createErrorResponse(
 }
 
 export async function GET(request: NextRequest) {
+  await connection();
+
   try {
-    const searchParams = request.nextUrl.searchParams;
+    const searchParams = new URL(request.url).searchParams;
 
     const pageParam = searchParams.get("page");
     const pageSizeParam = searchParams.get("pageSize");

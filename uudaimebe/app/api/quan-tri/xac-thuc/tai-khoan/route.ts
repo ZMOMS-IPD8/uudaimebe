@@ -1,8 +1,12 @@
+import { connection } from "next/server";
 import { NextResponse } from "next/server";
+
 import { getCurrentAccount } from "@/lib/auth/session";
 
 export async function GET() {
   try {
+    await connection();
+
     const account = await getCurrentAccount();
 
     if (!account || account.vai_tro !== "admin") {
@@ -13,7 +17,9 @@ export async function GET() {
         },
         {
           status: 401,
-          headers: { "Cache-Control": "no-store" },
+          headers: {
+            "Cache-Control": "no-store",
+          },
         },
       );
     }
@@ -29,6 +35,7 @@ export async function GET() {
         },
       },
       {
+        status: 200,
         headers: {
           "Cache-Control": "no-store",
         },
@@ -42,7 +49,12 @@ export async function GET() {
         success: false,
         message: "Không thể kiểm tra phiên đăng nhập",
       },
-      { status: 500 },
+      {
+        status: 500,
+        headers: {
+          "Cache-Control": "no-store",
+        },
+      },
     );
   }
 }
