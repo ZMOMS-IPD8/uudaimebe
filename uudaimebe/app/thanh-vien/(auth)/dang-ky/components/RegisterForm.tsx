@@ -1,203 +1,407 @@
 "use client";
 
-import { useState, type FormEvent } from "react";
-import { useRouter } from "next/navigation";
+import Link from "next/link";
+import { PROVINCES } from "@/lib/auth/validation";
 
-import { validateRegister, type RegisterInput } from "@/lib/auth/validation";
+export type MemberType = "me_bau" | "me_bim";
 
-import RegisterFields, {
-  type FormData,
-  type FormErrors,
-} from "./RegisterFields";
-
-type ApiResponse = {
-  success?: boolean;
-  code?: string;
-  message?: string;
-  errors?: Record<string, string>;
+export type FormData = {
+  hoTen: string;
+  email: string;
+  soDienThoai: string;
+  matKhau: string;
+  xacNhanMatKhau: string;
+  loaiThanhVien: MemberType;
+  ngayDuSinh: string;
+  ngaySinhCuaBe: string;
+  tinhThanhDangSong: string;
 };
 
-const initialForm: FormData = {
-  hoTen: "",
-  email: "",
-  soDienThoai: "",
-  matKhau: "",
-  xacNhanMatKhau: "",
-  loaiThanhVien: "me_bau",
-  ngayDuSinh: "",
-  ngaySinhCuaBe: "",
-  tinhThanhDangSong: "",
+export type FormErrors = Partial<Record<keyof FormData, string>>;
+
+type RegisterFieldsProps = {
+  form: FormData;
+  errors: FormErrors;
+  message: string;
+  loading: boolean;
+  agreeTerms: boolean;
+  showPassword: boolean;
+  showConfirmPassword: boolean;
+  updateField: <K extends keyof FormData>(field: K, value: FormData[K]) => void;
+  changeMemberType: (type: MemberType) => void;
+  setAgreeTerms: (value: boolean) => void;
+  setShowPassword: (value: boolean) => void;
+  setShowConfirmPassword: (value: boolean) => void;
 };
 
-export default function RegisterForm() {
-  const router = useRouter();
+export default function RegisterFields({
+  form,
+  errors,
+  message,
+  loading,
+  agreeTerms,
+  showPassword,
+  showConfirmPassword,
+  updateField,
+  changeMemberType,
+  setAgreeTerms,
+  setShowPassword,
+  setShowConfirmPassword,
+}: RegisterFieldsProps) {
+  const inputClass =
+    "w-full rounded-xl border border-[#ead9e1] bg-white px-4 py-3 text-sm text-[#49343d] outline-none transition placeholder:text-[#b9a5ae] focus:border-[#ec3681] focus:ring-4 focus:ring-[#ec3681]/10 disabled:cursor-not-allowed disabled:bg-gray-50";
 
-  const [form, setForm] = useState<FormData>(initialForm);
-  const [errors, setErrors] = useState<FormErrors>({});
+  const labelClass = "mb-1.5 block text-sm font-semibold text-[#634451]";
 
-  const [showPassword, setShowPassword] = useState(false);
-  const [showConfirmPassword, setShowConfirmPassword] = useState(false);
-
-  const [agreeTerms, setAgreeTerms] = useState(false);
-  const [loading, setLoading] = useState(false);
-  const [message, setMessage] = useState("");
-
-  function updateField<K extends keyof FormData>(field: K, value: FormData[K]) {
-    setForm((prev) => ({
-      ...prev,
-      [field]: value,
-    }));
-
-    setErrors((prev) => ({
-      ...prev,
-      [field]: undefined,
-    }));
-
-    setMessage("");
-  }
-
-  function changeMemberType(type: FormData["loaiThanhVien"]) {
-    if (loading || form.loaiThanhVien === type) return;
-
-    setForm((prev) => ({
-      ...prev,
-      loaiThanhVien: type,
-      ngayDuSinh: "",
-      ngaySinhCuaBe: "",
-    }));
-
-    setErrors((prev) => ({
-      ...prev,
-      loaiThanhVien: undefined,
-      ngayDuSinh: undefined,
-      ngaySinhCuaBe: undefined,
-    }));
-
-    setMessage("");
-  }
-
-  async function handleSubmit(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-
-    if (loading) return;
-
-    setMessage("");
-    setErrors({});
-
-    const registerData: RegisterInput = {
-      hoTen: form.hoTen,
-      email: form.email,
-      soDienThoai: form.soDienThoai,
-      matKhau: form.matKhau,
-      xacNhanMatKhau: form.xacNhanMatKhau,
-      loaiThanhVien: form.loaiThanhVien,
-      tinhThanhDangSong: form.tinhThanhDangSong,
-      ...(form.loaiThanhVien === "me_bau"
-        ? { ngayDuSinh: form.ngayDuSinh }
-        : { ngaySinhCuaBe: form.ngaySinhCuaBe }),
-    };
-
-    const validation = validateRegister(registerData);
-
-    if (!validation.success || !validation.data) {
-      setErrors(validation.errors as FormErrors);
-      setMessage("Vui lòng kiểm tra lại thông tin đăng ký.");
-      return;
-    }
-
-    if (!agreeTerms) {
-      setMessage(
-        "Vui lòng đồng ý với Điều khoản sử dụng và Chính sách quyền riêng tư.",
-      );
-      return;
-    }
-
-    const payload: RegisterInput = {
-      ...validation.data,
-    };
-
-    setLoading(true);
-
-    try {
-      const response = await fetch("/api/thanh-vien/xac-thuc/dang-ky", {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-        },
-        body: JSON.stringify(payload),
-      });
-
-      let result: ApiResponse;
-
-      try {
-        result = (await response.json()) as ApiResponse;
-      } catch {
-        throw new Error("Máy chủ trả về dữ liệu không hợp lệ.");
-      }
-
-      if (!response.ok || !result.success) {
-        if (
-          result.errors &&
-          typeof result.errors === "object" &&
-          !Array.isArray(result.errors)
-        ) {
-          setErrors(result.errors as FormErrors);
-        }
-
-        setMessage(
-          typeof result.message === "string"
-            ? result.message
-            : "Đăng ký chưa thành công. Vui lòng kiểm tra lại thông tin.",
-        );
-
-        return;
-      }
-
-      router.push("/thanh-vien/dang-nhap?registered=1");
-    } catch (error) {
-      console.error("Register error:", error);
-
-      setMessage(
-        error instanceof Error
-          ? error.message
-          : "Không thể kết nối máy chủ. Vui lòng thử lại sau.",
-      );
-    } finally {
-      setLoading(false);
-    }
-  }
+  const errorClass = "mt-1 text-xs text-red-500";
 
   return (
-    <form onSubmit={handleSubmit} noValidate>
-      <RegisterFields
-        form={form}
-        errors={errors}
-        message={message}
-        loading={loading}
-        agreeTerms={agreeTerms}
-        showPassword={showPassword}
-        showConfirmPassword={showConfirmPassword}
-        updateField={updateField}
-        changeMemberType={changeMemberType}
-        setAgreeTerms={setAgreeTerms}
-        setShowPassword={setShowPassword}
-        setShowConfirmPassword={setShowConfirmPassword}
-      />
+    <div>
+      <div className="mb-6">
+        <span className="mb-2 inline-flex rounded-full bg-[#fff0f5] px-3 py-1 text-xs font-bold tracking-wide text-[#d52e73]">
+          CỘNG ĐỒNG BẦU
+        </span>
 
-      <button
-        type="submit"
-        disabled={loading}
-        className="
-          mt-4 w-full rounded-full
-          bg-gradient-to-r from-[#f0448b] to-[#d91f70]
-          px-5 py-3.5 text-sm font-bold text-white
-          shadow-lg shadow-[#ec3681]/20
-          transition hover:-translate-y-0.5 hover:shadow-xl
-          disabled:cursor-not-allowed disabled:opacity-60
-        "
-      >
-        {loading ? "Đang tạo tài khoản..." : "Đăng ký ngay"}
-      </button>
-    </form>
+        <h1 className="text-2xl font-extrabold text-[#a91f55] sm:text-3xl">
+          Đăng ký thành viên
+        </h1>
+
+        <p className="mt-2 text-sm leading-6 text-[#8b707c]">
+          Tham gia Cộng Đồng Bầu để kết nối, chia sẻ hành trình làm mẹ và khám
+          phá những quyền lợi, chương trình ưu đãi dành riêng cho mẹ và bé.
+        </p>
+      </div>
+
+      <div className="space-y-4">
+        <div>
+          <label htmlFor="hoTen" className={labelClass}>
+            Họ và tên *
+          </label>
+
+          <input
+            id="hoTen"
+            name="hoTen"
+            type="text"
+            className={inputClass}
+            placeholder="Nhập họ và tên của bạn"
+            value={form.hoTen}
+            onChange={(e) => updateField("hoTen", e.target.value)}
+            autoComplete="name"
+            maxLength={150}
+            required
+            disabled={loading}
+          />
+
+          {errors.hoTen && <p className={errorClass}>{errors.hoTen}</p>}
+        </div>
+
+        <div>
+          <label htmlFor="email" className={labelClass}>
+            Email *
+          </label>
+
+          <input
+            id="email"
+            name="email"
+            type="email"
+            className={inputClass}
+            placeholder="example@email.com"
+            value={form.email}
+            onChange={(e) => updateField("email", e.target.value)}
+            autoComplete="email"
+            maxLength={254}
+            required
+            disabled={loading}
+          />
+
+          {errors.email && <p className={errorClass}>{errors.email}</p>}
+        </div>
+
+        <div>
+          <label htmlFor="soDienThoai" className={labelClass}>
+            Số điện thoại *
+          </label>
+
+          <div className="relative">
+            <span
+              aria-hidden="true"
+              className="absolute left-4 top-1/2 -translate-y-1/2 text-[#c47a98]"
+            >
+              ☎
+            </span>
+
+            <input
+              id="soDienThoai"
+              name="soDienThoai"
+              type="tel"
+              inputMode="numeric"
+              className={`${inputClass} pl-10`}
+              placeholder="Nhập số điện thoại"
+              value={form.soDienThoai}
+              onChange={(e) =>
+                updateField(
+                  "soDienThoai",
+                  e.target.value.replace(/\D/g, "").slice(0, 10),
+                )
+              }
+              autoComplete="tel"
+              maxLength={10}
+              required
+              disabled={loading}
+            />
+          </div>
+
+          {errors.soDienThoai && (
+            <p className={errorClass}>{errors.soDienThoai}</p>
+          )}
+        </div>
+
+        <div>
+          <label htmlFor="matKhau" className={labelClass}>
+            Tạo mật khẩu *
+          </label>
+
+          <div className="relative">
+            <input
+              id="matKhau"
+              name="matKhau"
+              type={showPassword ? "text" : "password"}
+              className={`${inputClass} pr-14`}
+              placeholder="Tối thiểu 8 ký tự"
+              value={form.matKhau}
+              onChange={(e) => updateField("matKhau", e.target.value)}
+              autoComplete="new-password"
+              maxLength={128}
+              required
+              disabled={loading}
+            />
+
+            <button
+              type="button"
+              onClick={() => setShowPassword(!showPassword)}
+              disabled={loading}
+              className="absolute right-4 top-1/2 -translate-y-1/2 text-xs font-semibold text-[#c45b83] disabled:opacity-50"
+              aria-label={showPassword ? "Ẩn mật khẩu" : "Hiện mật khẩu"}
+            >
+              {showPassword ? "Ẩn" : "Hiện"}
+            </button>
+          </div>
+
+          {errors.matKhau && <p className={errorClass}>{errors.matKhau}</p>}
+        </div>
+
+        <div>
+          <label htmlFor="xacNhanMatKhau" className={labelClass}>
+            Xác nhận mật khẩu *
+          </label>
+
+          <div className="relative">
+            <input
+              id="xacNhanMatKhau"
+              name="xacNhanMatKhau"
+              type={showConfirmPassword ? "text" : "password"}
+              className={`${inputClass} pr-14`}
+              placeholder="Nhập lại mật khẩu"
+              value={form.xacNhanMatKhau}
+              onChange={(e) => updateField("xacNhanMatKhau", e.target.value)}
+              autoComplete="new-password"
+              maxLength={128}
+              required
+              disabled={loading}
+            />
+
+            <button
+              type="button"
+              onClick={() => setShowConfirmPassword(!showConfirmPassword)}
+              disabled={loading}
+              className="absolute right-4 top-1/2 -translate-y-1/2 text-xs font-semibold text-[#c45b83] disabled:opacity-50"
+              aria-label={
+                showConfirmPassword
+                  ? "Ẩn mật khẩu xác nhận"
+                  : "Hiện mật khẩu xác nhận"
+              }
+            >
+              {showConfirmPassword ? "Ẩn" : "Hiện"}
+            </button>
+          </div>
+
+          {errors.xacNhanMatKhau && (
+            <p className={errorClass}>{errors.xacNhanMatKhau}</p>
+          )}
+        </div>
+
+        <div>
+          <label className={labelClass}>Bạn hiện là *</label>
+
+          <div className="grid grid-cols-2 gap-3">
+            <button
+              type="button"
+              onClick={() => changeMemberType("me_bau")}
+              disabled={loading}
+              aria-pressed={form.loaiThanhVien === "me_bau"}
+              className={`rounded-xl border px-3 py-3 text-sm font-semibold transition disabled:cursor-not-allowed disabled:opacity-60 ${
+                form.loaiThanhVien === "me_bau"
+                  ? "border-[#ec3681] bg-[#fff0f5] text-[#c52264]"
+                  : "border-[#ead9e1] text-[#8b707c] hover:border-[#ec3681]"
+              }`}
+            >
+              ♡ Mẹ bầu
+            </button>
+
+            <button
+              type="button"
+              onClick={() => changeMemberType("me_bim")}
+              disabled={loading}
+              aria-pressed={form.loaiThanhVien === "me_bim"}
+              className={`rounded-xl border px-3 py-3 text-sm font-semibold transition disabled:cursor-not-allowed disabled:opacity-60 ${
+                form.loaiThanhVien === "me_bim"
+                  ? "border-[#ec3681] bg-[#fff0f5] text-[#c52264]"
+                  : "border-[#ead9e1] text-[#8b707c] hover:border-[#ec3681]"
+              }`}
+            >
+              ♡ Mẹ bỉm
+            </button>
+          </div>
+
+          {errors.loaiThanhVien && (
+            <p className={errorClass}>{errors.loaiThanhVien}</p>
+          )}
+        </div>
+
+        {form.loaiThanhVien === "me_bau" && (
+          <div>
+            <label htmlFor="ngayDuSinh" className={labelClass}>
+              Ngày dự sinh *
+            </label>
+
+            <input
+              id="ngayDuSinh"
+              name="ngayDuSinh"
+              type="date"
+              value={form.ngayDuSinh}
+              onChange={(e) => updateField("ngayDuSinh", e.target.value)}
+              required
+              disabled={loading}
+              className={`${inputClass} cursor-pointer`}
+            />
+
+            <p className="mt-1 text-xs text-[#a58b97]">
+              Chọn ngày dự sinh của bé theo lịch.
+            </p>
+
+            {errors.ngayDuSinh && (
+              <p className={errorClass}>{errors.ngayDuSinh}</p>
+            )}
+          </div>
+        )}
+
+        {form.loaiThanhVien === "me_bim" && (
+          <div>
+            <label htmlFor="ngaySinhCuaBe" className={labelClass}>
+              Ngày sinh của bé *
+            </label>
+
+            <input
+              id="ngaySinhCuaBe"
+              name="ngaySinhCuaBe"
+              type="date"
+              value={form.ngaySinhCuaBe}
+              onChange={(e) => updateField("ngaySinhCuaBe", e.target.value)}
+              required
+              disabled={loading}
+              className={`${inputClass} cursor-pointer`}
+            />
+
+            <p className="mt-1 text-xs text-[#a58b97]">
+              Chọn ngày sinh của bé theo lịch.
+            </p>
+
+            {errors.ngaySinhCuaBe && (
+              <p className={errorClass}>{errors.ngaySinhCuaBe}</p>
+            )}
+          </div>
+        )}
+
+        <div>
+          <label htmlFor="tinhThanhDangSong" className={labelClass}>
+            Tỉnh/Thành phố đang sống *
+          </label>
+
+          <select
+            id="tinhThanhDangSong"
+            name="tinhThanhDangSong"
+            className={`${inputClass} ${
+              form.tinhThanhDangSong ? "" : "text-[#b9a5ae]"
+            }`}
+            value={form.tinhThanhDangSong}
+            onChange={(e) => updateField("tinhThanhDangSong", e.target.value)}
+            required
+            disabled={loading}
+          >
+            <option value="">-- Chọn tỉnh/thành phố --</option>
+
+            {PROVINCES.map((province) => (
+              <option key={province} value={province}>
+                {province}
+              </option>
+            ))}
+          </select>
+
+          {errors.tinhThanhDangSong && (
+            <p className={errorClass}>{errors.tinhThanhDangSong}</p>
+          )}
+        </div>
+
+        <div>
+          <label className="flex cursor-pointer items-start gap-2.5 pt-1">
+            <input
+              type="checkbox"
+              checked={agreeTerms}
+              onChange={(e) => setAgreeTerms(e.target.checked)}
+              disabled={loading}
+              className="mt-0.5 h-4 w-4 shrink-0 accent-[#ec3681]"
+            />
+
+            <span className="text-xs leading-5 text-[#826b76]">
+              Tôi đã đọc và đồng ý với{" "}
+              <Link
+                href="/dieu-khoan"
+                className="font-semibold text-[#cf2d70] underline"
+              >
+                Điều khoản sử dụng
+              </Link>{" "}
+              và{" "}
+              <Link
+                href="/chinh-sach-bao-mat"
+                className="font-semibold text-[#cf2d70] underline"
+              >
+                Chính sách quyền riêng tư
+              </Link>
+              .
+            </span>
+          </label>
+        </div>
+
+        {message && (
+          <div
+            role="alert"
+            aria-live="polite"
+            className="rounded-xl border border-red-100 bg-red-50 px-4 py-3 text-sm text-red-600"
+          >
+            {message}
+          </div>
+        )}
+      </div>
+
+      <p className="mt-6 text-center text-sm text-[#8b707c]">
+        Bạn đã có tài khoản?{" "}
+        <Link
+          href="/thanh-vien/dang-nhap"
+          className="font-bold text-[#d52e73] hover:underline"
+        >
+          Đăng nhập
+        </Link>
+      </p>
+    </div>
   );
 }

@@ -40,7 +40,6 @@ export default function MembershipTemplateCard({
   template,
   index,
 }: MembershipTemplateCardProps) {
-  // Chuẩn hóa hình ảnh và nội dung thay thế.
   const image =
     typeof template.anh_bia === "string" && template.anh_bia.trim()
       ? template.anh_bia.trim()
@@ -53,7 +52,7 @@ export default function MembershipTemplateCard({
       ? template.ten_the.trim()
       : "Thẻ thành viên Cộng Đồng Bầu";
 
-  const imageAlt = `Hình ảnh ${templateName}`;
+  const imageAlt = `Thẻ thành viên Cộng Đồng Bầu - ${templateName}`;
 
   const listedPrice = parsePrice(template.gia_niem_yet);
   const sellingPrice = parsePrice(template.gia_ban);
@@ -65,7 +64,6 @@ export default function MembershipTemplateCard({
 
   return (
     <article className="group flex h-full flex-col overflow-hidden rounded-2xl border border-pink-100 bg-white shadow-sm transition-all duration-300 hover:-translate-y-1 hover:border-[#D7407A]/30 hover:shadow-lg">
-      {/* IMAGE */}
       <Link
         href={detailUrl}
         aria-label={`Xem chi tiết ${templateName}`}
@@ -91,7 +89,7 @@ export default function MembershipTemplateCard({
         )}
 
         <span className="absolute left-3 top-3 inline-flex items-center rounded-full bg-white/95 px-3 py-1.5 text-[11px] font-semibold text-[#D7407A] shadow-sm backdrop-blur">
-          Mẫu thẻ thành viên
+          Thẻ thành viên Cộng Đồng Bầu
         </span>
 
         <span className="absolute bottom-3 right-3 flex h-8 min-w-8 items-center justify-center rounded-lg bg-white/95 px-2 text-xs font-bold text-[#D7407A] shadow-sm">
@@ -99,7 +97,6 @@ export default function MembershipTemplateCard({
         </span>
       </Link>
 
-      {/* CONTENT */}
       <div className="flex flex-1 flex-col p-5">
         <Link href={detailUrl} className="group/title">
           <h3 className="text-lg font-bold leading-snug text-[#28202A] transition-colors group-hover/title:text-[#D7407A]">
@@ -108,7 +105,7 @@ export default function MembershipTemplateCard({
 
           <p className="mt-2 line-clamp-3 min-h-[60px] text-sm leading-6 text-slate-500">
             {template.mo_ta?.trim() ||
-              "Khám phá những quyền lợi và ưu đãi dành riêng cho mẹ và bé."}
+              "Khám phá những quyền lợi và ưu đãi dành riêng cho mẹ và bé khi tham gia Cộng Đồng Bầu."}
           </p>
 
           <span className="mt-3 inline-flex items-center gap-1 text-xs font-semibold text-[#D7407A]">
@@ -117,7 +114,6 @@ export default function MembershipTemplateCard({
           </span>
         </Link>
 
-        {/* PRICE */}
         <div className="mt-5 rounded-xl bg-pink-50/70 p-4">
           {hasDiscount && (
             <p className="text-sm text-slate-400 line-through">
@@ -138,7 +134,6 @@ export default function MembershipTemplateCard({
           )}
         </div>
 
-        {/* CONTACT ZALO */}
         <a
           href={ZALO_OA_URL}
           target="_blank"
@@ -152,7 +147,7 @@ export default function MembershipTemplateCard({
         </a>
 
         <p className="mt-2 text-center text-xs leading-5 text-slate-400">
-          Hỗ trợ tư vấn mua và hướng dẫn kích hoạt thẻ
+          Hỗ trợ tư vấn mua và hướng dẫn kích hoạt thẻ thành viên
         </p>
       </div>
     </article>

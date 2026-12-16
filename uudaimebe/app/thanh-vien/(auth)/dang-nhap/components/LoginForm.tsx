@@ -89,22 +89,22 @@ export default function LoginForm() {
     <div>
       <div className="mb-8">
         <span className="mb-3 inline-flex rounded-full bg-[#fff0f5] px-3 py-1 text-xs font-bold tracking-wide text-[#d52e73]">
-          ZMOMS MEMBER
+          CỘNG ĐỒNG BẦU
         </span>
 
         <h1 className="text-2xl font-extrabold text-[#a91f55] sm:text-3xl">
-          Chào mừng bạn trở lại!
+          Chào mừng mẹ trở lại!
         </h1>
 
         <p className="mt-2 text-sm leading-6 text-[#8b707c]">
-          Đăng nhập để tiếp tục hành trình kết nối và khám phá những quyền lợi
-          dành riêng cho mẹ và bé.
+          Đăng nhập để kết nối với Cộng Đồng Bầu và tiếp tục khám phá những
+          quyền lợi, chương trình và ưu đãi dành riêng cho mẹ và bé.
         </p>
       </div>
 
       {searchParams.get("registered") === "1" && (
         <div className="mb-5 rounded-xl border border-green-100 bg-green-50 px-4 py-3 text-sm text-green-700">
-          Đăng ký tài khoản thành công! Bạn có thể đăng nhập ngay.
+          Đăng ký tài khoản thành công! Mẹ có thể đăng nhập ngay.
         </div>
       )}
 
@@ -212,7 +212,7 @@ export default function LoginForm() {
       </form>
 
       <div className="mt-7 text-center">
-        <p className="text-sm text-[#8b707c]">Bạn chưa có tài khoản?</p>
+        <p className="text-sm text-[#8b707c]">Mẹ chưa có tài khoản?</p>
 
         <Link
           href="/thanh-vien/dang-ky"

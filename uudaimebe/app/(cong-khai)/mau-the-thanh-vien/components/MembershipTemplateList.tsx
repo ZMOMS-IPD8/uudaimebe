@@ -74,11 +74,11 @@ function TemplateEmpty() {
       </div>
 
       <h3 className="mt-5 text-lg font-bold text-[#28202A]">
-        Chưa có mẫu thẻ thành viên
+        Thẻ thành viên đang được cập nhật
       </h3>
 
       <p className="mt-2 text-sm text-slate-500">
-        Các mẫu thẻ thành viên sẽ được cập nhật trong thời gian tới.
+        Thông tin các thẻ thành viên Cộng Đồng Bầu sẽ sớm được cập nhật.
       </p>
     </div>
   );
@@ -95,22 +95,22 @@ export default function MembershipTemplateList({
       <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
         <div>
           <p className="text-xs font-bold tracking-[0.2em] text-[#D7407A]">
-            MEMBERSHIP TEMPLATES
+            CỘNG ĐỒNG BẦU
           </p>
 
           <h2 className="mt-3 text-2xl font-extrabold text-[#28202A] sm:text-3xl">
-            Các mẫu thẻ thành viên
+            Thẻ thành viên Cộng Đồng Bầu
           </h2>
 
           <p className="mt-2 text-sm text-slate-500">
-            Khám phá và lựa chọn mẫu thẻ phù hợp với gia đình bạn.
+            Khám phá những đặc quyền và quyền lợi dành riêng cho mẹ và bé.
           </p>
         </div>
 
         {!loading && !error && membershipTemplates.length > 0 && (
           <div className="inline-flex items-center gap-2 self-start rounded-full bg-pink-50 px-4 py-2 text-sm font-semibold text-[#D7407A] sm:self-auto">
             <Package size={16} />
-            {membershipTemplates.length} mẫu thẻ
+            {membershipTemplates.length} thẻ thành viên
           </div>
         )}
       </div>
