@@ -107,83 +107,124 @@ export function ProductCard({ product, index }: ProductCardProps) {
   const productName = getSafeText(product.ten_san_pham, "Quà tặng đi kèm");
   const media = getMediaInfo(product.anh_san_pham);
   const listedPrice = parsePrice(product.gia_niem_yet);
+  const productHref = product.slug
+    ? `/san-pham/${encodeURIComponent(product.slug)}`
+    : null;
 
   return (
     <article className="group w-[210px] shrink-0 snap-start overflow-hidden rounded-2xl border border-pink-100 bg-white shadow-sm transition hover:-translate-y-1 hover:shadow-lg sm:w-[230px]">
-      <div className="relative aspect-square overflow-hidden bg-[#FFF8FB]">
-        {media.type === "image" && media.url && (
-          <Image
-            src={media.url}
-            alt={`Hình ảnh quà tặng ${productName}`}
-            fill
-            unoptimized
-            sizes="230px"
-            className="object-contain p-4 transition duration-500 group-hover:scale-105"
-          />
-        )}
+      {productHref ? (
+        <Link
+          href={productHref}
+          aria-label={`Xem chi tiết ${productName}`}
+          className="block"
+        >
+          <div className="relative aspect-square overflow-hidden bg-[#FFF8FB]">
+            {media.type === "image" && media.url && (
+              <Image
+                src={media.url}
+                alt={`Hình ảnh quà tặng ${productName}`}
+                fill
+                unoptimized
+                sizes="230px"
+                className="object-contain p-4 transition duration-500 group-hover:scale-105"
+              />
+            )}
 
-        {media.type === "youtube" && media.url && (
-          <div className="absolute inset-0 bg-black">
-            <iframe
-              src={media.url}
-              title={`Video quà tặng ${productName}`}
-              className="h-full w-full"
-              loading="lazy"
-              allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
-              referrerPolicy="strict-origin-when-cross-origin"
-              allowFullScreen
-            />
+            {media.type === "youtube" && media.url && (
+              <div className="absolute inset-0 bg-black">
+                <iframe
+                  src={media.url}
+                  title={`Video quà tặng ${productName}`}
+                  className="h-full w-full"
+                  loading="lazy"
+                  allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
+                  referrerPolicy="strict-origin-when-cross-origin"
+                  allowFullScreen
+                />
+              </div>
+            )}
+
+            {media.type === "video" && media.url && (
+              <video
+                src={media.url}
+                controls
+                playsInline
+                preload="metadata"
+                className="h-full w-full object-contain"
+                aria-label={`Video quà tặng ${productName}`}
+              />
+            )}
+
+            {media.type === "unknown" && (
+              <div
+                role="img"
+                aria-label={`Chưa có hình ảnh hoặc video ${productName}`}
+                className="flex h-full items-center justify-center text-pink-300"
+              >
+                <Package aria-hidden="true" className="h-12 w-12" />
+              </div>
+            )}
+
+            <span className="absolute left-3 top-3 z-10 flex h-7 min-w-7 items-center justify-center rounded-lg bg-white/95 px-2 text-[11px] font-bold text-pink-600 shadow-sm">
+              {String(index + 1).padStart(2, "0")}
+            </span>
+
+            <span className="absolute bottom-3 right-3 z-10 rounded-lg bg-pink-600 px-3 py-1.5 text-xs font-bold text-white shadow-sm">
+              x{quantity}
+            </span>
+
+            {(media.type === "youtube" || media.type === "video") && (
+              <span className="pointer-events-none absolute bottom-3 left-3 z-10 inline-flex items-center gap-1 rounded-lg bg-black/65 px-2 py-1 text-[10px] font-semibold text-white">
+                <Play size={11} fill="currentColor" />
+                VIDEO
+              </span>
+            )}
           </div>
-        )}
 
-        {media.type === "video" && media.url && (
-          <video
-            src={media.url}
-            controls
-            playsInline
-            preload="metadata"
-            className="h-full w-full object-contain"
-            aria-label={`Video quà tặng ${productName}`}
-          />
-        )}
+          <div className="px-3.5 pt-3.5">
+            {product.thuong_hieu && (
+              <p className="mb-1.5 truncate text-[10px] font-bold uppercase tracking-wider text-pink-600">
+                {product.thuong_hieu}
+              </p>
+            )}
 
-        {media.type === "unknown" && (
-          <div
-            role="img"
-            aria-label={`Chưa có hình ảnh hoặc video ${productName}`}
-            className="flex h-full items-center justify-center text-pink-300"
-          >
-            <Package aria-hidden="true" className="h-12 w-12" />
+            <h3 className="line-clamp-2 min-h-10 text-sm font-bold leading-5 text-gray-800 transition group-hover:text-pink-600">
+              {productName}
+            </h3>
           </div>
-        )}
+        </Link>
+      ) : (
+        <>
+          <div className="relative aspect-square overflow-hidden bg-[#FFF8FB]">
+            <div className="flex h-full items-center justify-center text-pink-300">
+              <Package aria-hidden="true" className="h-12 w-12" />
+            </div>
 
-        <span className="absolute left-3 top-3 z-10 flex h-7 min-w-7 items-center justify-center rounded-lg bg-white/95 px-2 text-[11px] font-bold text-pink-600 shadow-sm">
-          {String(index + 1).padStart(2, "0")}
-        </span>
+            <span className="absolute left-3 top-3 z-10 flex h-7 min-w-7 items-center justify-center rounded-lg bg-white/95 px-2 text-[11px] font-bold text-pink-600 shadow-sm">
+              {String(index + 1).padStart(2, "0")}
+            </span>
 
-        <span className="absolute bottom-3 right-3 z-10 rounded-lg bg-pink-600 px-3 py-1.5 text-xs font-bold text-white shadow-sm">
-          x{quantity}
-        </span>
+            <span className="absolute bottom-3 right-3 z-10 rounded-lg bg-pink-600 px-3 py-1.5 text-xs font-bold text-white shadow-sm">
+              x{quantity}
+            </span>
+          </div>
 
-        {(media.type === "youtube" || media.type === "video") && (
-          <span className="pointer-events-none absolute bottom-3 left-3 z-10 inline-flex items-center gap-1 rounded-lg bg-black/65 px-2 py-1 text-[10px] font-semibold text-white">
-            <Play size={11} fill="currentColor" />
-            VIDEO
-          </span>
-        )}
-      </div>
+          <div className="px-3.5 pt-3.5">
+            {product.thuong_hieu && (
+              <p className="mb-1.5 truncate text-[10px] font-bold uppercase tracking-wider text-pink-600">
+                {product.thuong_hieu}
+              </p>
+            )}
 
-      <div className="p-3.5">
-        {product.thuong_hieu && (
-          <p className="mb-1.5 truncate text-[10px] font-bold uppercase tracking-wider text-pink-600">
-            {product.thuong_hieu}
-          </p>
-        )}
+            <h3 className="line-clamp-2 min-h-10 text-sm font-bold leading-5 text-gray-800">
+              {productName}
+            </h3>
+          </div>
+        </>
+      )}
 
-        <h3 className="line-clamp-2 min-h-10 text-sm font-bold leading-5 text-gray-800">
-          {productName}
-        </h3>
-
+      <div className="px-3.5 pb-3.5">
         {product.mo_ta && (
           <p className="mt-2 line-clamp-2 text-xs leading-5 text-gray-500">
             {product.mo_ta}
@@ -209,6 +250,15 @@ export function ProductCard({ product, index }: ProductCardProps) {
             SL: {quantity}
           </span>
         </div>
+
+        {productHref && (
+          <Link
+            href={productHref}
+            className="mt-3 flex w-full items-center justify-center rounded-xl bg-pink-50 px-3 py-2.5 text-xs font-bold text-pink-600 transition hover:bg-pink-600 hover:text-white"
+          >
+            Xem chi tiết quà tặng
+          </Link>
+        )}
       </div>
     </article>
   );
@@ -250,7 +300,7 @@ export function ErrorView({
         </div>
 
         <h1 className="text-lg font-bold text-gray-800 sm:text-xl">
-          Không tìm thấy thẻ thành viên
+          Không tìm thấy sản phẩm
         </h1>
 
         <p className="mt-2 text-sm leading-6 text-gray-500">{message}</p>

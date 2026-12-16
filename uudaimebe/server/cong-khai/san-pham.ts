@@ -2,10 +2,6 @@ import "server-only";
 
 import { db } from "@/lib/db";
 
-/* =====================================================
-   TYPES
-===================================================== */
-
 export interface SanPhamCongKhai {
   id: string;
   ma_san_pham: string;
@@ -36,17 +32,9 @@ export interface KetQuaPhanTrang<T> {
   };
 }
 
-/* =====================================================
-   CONSTANTS
-===================================================== */
-
 const PAGE_DEFAULT = 1;
 const PAGE_SIZE_DEFAULT = 12;
 const PAGE_SIZE_MAX = 100;
-
-/* =====================================================
-   HELPER
-===================================================== */
 
 function layGiaTriPhanTrang(page?: number, pageSize?: number) {
   const currentPage =
@@ -65,10 +53,6 @@ function layGiaTriPhanTrang(page?: number, pageSize?: number) {
     offset: (currentPage - 1) * currentPageSize,
   };
 }
-
-/* =====================================================
-   DANH SÁCH SẢN PHẨM - CÓ PHÂN TRANG
-===================================================== */
 
 export async function layDanhSachSanPham(
   params: ThamSoPhanTrang = {},
@@ -124,9 +108,28 @@ export async function layDanhSachSanPham(
   };
 }
 
-/* =====================================================
-   CHI TIẾT SẢN PHẨM
-===================================================== */
+export async function layTatCaSanPham(): Promise<SanPhamCongKhai[]> {
+  const result = await db.query<SanPhamCongKhai>(
+    `
+      SELECT
+        id,
+        ma_san_pham,
+        ten_san_pham,
+        slug,
+        mo_ta,
+        anh_san_pham,
+        anh_phu,
+        thuong_hieu,
+        don_vi_tinh,
+        gia_niem_yet
+      FROM public.san_pham
+      WHERE trang_thai = TRUE
+      ORDER BY thuong_hieu ASC NULLS LAST, ngay_tao DESC, id DESC
+    `,
+  );
+
+  return result.rows;
+}
 
 export async function layChiTietSanPham(
   slug: string,

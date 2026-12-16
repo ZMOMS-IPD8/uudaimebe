@@ -11,7 +11,7 @@ interface RouteContext {
 export async function GET(_request: NextRequest, { params }: RouteContext) {
   try {
     const { slug } = await params;
-    const normalizedSlug = slug?.trim();
+    const normalizedSlug = typeof slug === "string" ? slug.trim() : "";
 
     if (!normalizedSlug) {
       return NextResponse.json(
