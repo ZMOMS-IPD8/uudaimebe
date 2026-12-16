@@ -1,3 +1,5 @@
+export type PriceValue = number | string;
+
 export interface MembershipTemplate {
   id: string;
   ma_the: string;
@@ -7,8 +9,8 @@ export interface MembershipTemplate {
   anh_the: string | null;
   anh_bia: string | null;
   noi_dung_chi_tiet: string | null;
-  gia_niem_yet: number | string;
-  gia_ban: number | string;
+  gia_niem_yet: PriceValue;
+  gia_ban: PriceValue;
   trang_thai: boolean;
   thu_tu_hien_thi: number | null;
   ngay_tao: string;
@@ -25,7 +27,7 @@ export interface TemplateProduct {
   anh_phu: string[];
   thuong_hieu: string | null;
   don_vi_tinh: string | null;
-  gia_niem_yet: number | string;
+  gia_niem_yet: PriceValue;
   trang_thai: boolean;
   so_luong: number;
   thu_tu_hien_thi: number | null;

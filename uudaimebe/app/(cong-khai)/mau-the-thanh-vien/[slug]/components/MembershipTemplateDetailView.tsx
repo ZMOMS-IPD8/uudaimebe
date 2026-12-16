@@ -6,18 +6,19 @@ import {
   ArrowLeft,
   CheckCircle2,
   ChevronRight,
-  Gift,
   MessageCircle,
   Package,
-  RefreshCw,
   ShoppingBag,
   Tag,
 } from "lucide-react";
 
-import type {
-  MembershipTemplateDetail,
-  TemplateProduct,
-} from "../../types/membershipTemplate.types";
+import type { MembershipTemplateDetail } from "../../types/membershipTemplate.types";
+
+import {
+  ErrorView,
+  LoadingView,
+  ProductCard,
+} from "./MembershipTemplateDetailParts";
 
 type PriceValue = string | number | null | undefined;
 
@@ -28,7 +29,8 @@ interface Props {
   onRetry?: () => void;
 }
 
-const CONTACT_URL = process.env.ZALO_GROUP_ACTIVATE || "https://zalo.me";
+const CONTACT_URL =
+  process.env.NEXT_PUBLIC_ZALO_GROUP_ACTIVATE || "https://zalo.me";
 
 const DEFAULT_TEMPLATE_NAME = "Thẻ thành viên Cộng Đồng Bầu";
 
@@ -95,153 +97,9 @@ function calculateSaving(
   return original - current;
 }
 
-function LoadingView() {
-  return (
-    <main className="min-h-screen bg-[#fffafd]">
-      <div className="mx-auto max-w-7xl px-4 py-10">
-        <div className="mb-6 h-5 w-36 animate-pulse rounded bg-pink-100" />
-
-        <div className="grid gap-6 lg:grid-cols-2">
-          <div className="aspect-[4/3] animate-pulse rounded-3xl bg-pink-100" />
-
-          <div className="space-y-4">
-            <div className="h-8 w-3/4 animate-pulse rounded bg-pink-100" />
-            <div className="h-5 w-full animate-pulse rounded bg-pink-100" />
-            <div className="h-5 w-2/3 animate-pulse rounded bg-pink-100" />
-            <div className="h-28 animate-pulse rounded-2xl bg-pink-100" />
-          </div>
-        </div>
-      </div>
-    </main>
-  );
-}
-
-function ErrorView({
-  message,
-  onRetry,
-}: {
-  message: string;
-  onRetry?: () => void;
-}) {
-  return (
-    <main className="flex min-h-[60vh] items-center justify-center bg-[#fffafd] px-4 py-12">
-      <div className="w-full max-w-md rounded-3xl border border-pink-100 bg-white p-6 text-center shadow-sm sm:p-8">
-        <div className="mx-auto mb-4 flex h-14 w-14 items-center justify-center rounded-full bg-pink-50">
-          <Gift className="h-7 w-7 text-pink-500" />
-        </div>
-
-        <h1 className="text-lg font-bold text-gray-800 sm:text-xl">
-          Không tìm thấy mẫu thẻ
-        </h1>
-
-        <p className="mt-2 text-sm leading-6 text-gray-500">{message}</p>
-
-        <div className="mt-6 flex flex-wrap justify-center gap-2">
-          {onRetry && (
-            <button
-              type="button"
-              onClick={onRetry}
-              className="inline-flex min-h-11 items-center gap-2 rounded-xl bg-pink-600 px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-pink-700"
-            >
-              <RefreshCw className="h-4 w-4" />
-              Thử lại
-            </button>
-          )}
-
-          <Link
-            href="/mau-the-thanh-vien"
-            className="inline-flex min-h-11 items-center gap-2 rounded-xl border border-gray-200 px-4 py-2.5 text-sm font-semibold text-gray-700 transition hover:bg-gray-50"
-          >
-            <ArrowLeft className="h-4 w-4" />
-            Quay lại
-          </Link>
-        </div>
-      </div>
-    </main>
-  );
-}
-
-function ProductCard({
-  product,
-  index,
-}: {
-  product: TemplateProduct;
-  index: number;
-}) {
-  const quantity = Math.max(0, Number(product.so_luong) || 0);
-  const productName = getSafeText(product.ten_san_pham, "Sản phẩm đi kèm");
-  const productImage = getSafeImage(product.anh_san_pham);
-
-  return (
-    <article className="group w-[210px] shrink-0 snap-start overflow-hidden rounded-2xl border border-pink-100 bg-white shadow-sm transition hover:-translate-y-1 hover:shadow-lg sm:w-[230px]">
-      <div className="relative aspect-square overflow-hidden bg-[#FFF8FB]">
-        {productImage ? (
-          <Image
-            src={productImage}
-            alt={`Hình ảnh sản phẩm ${productName}`}
-            fill
-            unoptimized
-            sizes="230px"
-            className="object-contain p-4 transition duration-500 group-hover:scale-105"
-          />
-        ) : (
-          <div
-            role="img"
-            aria-label={`Chưa có hình ảnh ${productName}`}
-            className="flex h-full items-center justify-center"
-          >
-            <Package className="h-12 w-12 text-pink-200" />
-          </div>
-        )}
-
-        <span className="absolute left-3 top-3 flex h-7 min-w-7 items-center justify-center rounded-lg bg-white/95 px-2 text-[11px] font-bold text-pink-600 shadow-sm">
-          {String(index + 1).padStart(2, "0")}
-        </span>
-
-        <span className="absolute bottom-3 right-3 rounded-lg bg-pink-600 px-3 py-1.5 text-xs font-bold text-white shadow-sm">
-          x{quantity}
-        </span>
-      </div>
-
-      <div className="p-3.5">
-        {product.thuong_hieu && (
-          <p className="mb-1.5 truncate text-[10px] font-bold uppercase tracking-wider text-pink-600">
-            {product.thuong_hieu}
-          </p>
-        )}
-
-        <h3 className="line-clamp-2 min-h-10 text-sm font-bold leading-5 text-gray-800">
-          {productName}
-        </h3>
-
-        {product.ma_san_pham && (
-          <p className="mt-1.5 truncate text-[11px] text-gray-400">
-            Mã: {product.ma_san_pham}
-          </p>
-        )}
-
-        {product.mo_ta && (
-          <p className="mt-2 line-clamp-2 text-xs leading-5 text-gray-500">
-            {product.mo_ta}
-          </p>
-        )}
-
-        <div className="mt-3 flex items-center justify-between gap-2 border-t border-gray-100 pt-3">
-          <span className="truncate text-xs text-gray-500">
-            {product.don_vi_tinh || "Sản phẩm"}
-          </span>
-
-          <span className="shrink-0 text-xs font-semibold text-pink-600">
-            SL: {quantity}
-          </span>
-        </div>
-      </div>
-    </article>
-  );
-}
-
 function DetailContent({ template }: { template: MembershipTemplateDetail }) {
   const templateName = getSafeText(template.ten_the, DEFAULT_TEMPLATE_NAME);
+
   const products = Array.isArray(template.san_pham) ? template.san_pham : [];
 
   const discountPercent = calculateDiscount(
@@ -250,6 +108,7 @@ function DetailContent({ template }: { template: MembershipTemplateDetail }) {
   );
 
   const saving = calculateSaving(template.gia_niem_yet, template.gia_ban);
+
   const hasDiscount = discountPercent > 0;
 
   const totalProductQuantity = products.reduce(
@@ -269,7 +128,7 @@ function DetailContent({ template }: { template: MembershipTemplateDetail }) {
   ];
 
   const contactMessage = encodeURIComponent(
-    `Xin chào, tôi muốn được tư vấn và hỗ trợ mua mẫu thẻ ${templateName} (Mã thẻ: ${template.ma_the}).`,
+    `Xin chào, tôi muốn được tư vấn và hỗ trợ mua thẻ ${templateName} (Mã thẻ: ${template.ma_the}).`,
   );
 
   const contactUrl = `${CONTACT_URL}${CONTACT_URL.includes("?") ? "&" : "?"}text=${contactMessage}`;
@@ -289,7 +148,7 @@ function DetailContent({ template }: { template: MembershipTemplateDetail }) {
               href="/mau-the-thanh-vien"
               className="shrink-0 hover:text-pink-600"
             >
-              Mẫu thẻ thành viên
+              Thẻ thành viên Cộng Đồng Bầu
             </Link>
 
             <ChevronRight className="h-3 w-3 shrink-0" />
@@ -308,7 +167,7 @@ function DetailContent({ template }: { template: MembershipTemplateDetail }) {
             className="inline-flex items-center gap-2 text-xs font-semibold text-gray-500 transition hover:text-pink-600 sm:text-sm"
           >
             <ArrowLeft className="h-4 w-4" />
-            Quay lại danh sách mẫu thẻ
+            Quay lại danh sách thẻ thành viên
           </Link>
         </div>
 
@@ -386,7 +245,7 @@ function DetailContent({ template }: { template: MembershipTemplateDetail }) {
 
             <div className="mt-5 rounded-2xl border border-pink-100 bg-white p-4 shadow-sm sm:mt-7 sm:p-6">
               <p className="text-xs font-medium text-gray-500 sm:text-sm">
-                Giá bán mẫu thẻ
+                Giá bán thẻ thành viên
               </p>
 
               <div className="mt-2 flex flex-wrap items-center gap-2 sm:gap-3">
@@ -415,10 +274,11 @@ function DetailContent({ template }: { template: MembershipTemplateDetail }) {
 
                   <div className="min-w-0">
                     <p className="text-[10px] text-gray-400 sm:text-xs">
-                      Sản phẩm đi kèm
+                      Quà tặng đi kèm
                     </p>
+
                     <p className="text-xs font-bold text-gray-800 sm:text-sm">
-                      {products.length} loại sản phẩm
+                      {products.length} loại quà tặng
                     </p>
                   </div>
                 </div>
@@ -432,8 +292,9 @@ function DetailContent({ template }: { template: MembershipTemplateDetail }) {
                     <p className="text-[10px] text-gray-400 sm:text-xs">
                       Tổng số lượng
                     </p>
+
                     <p className="text-xs font-bold text-gray-800 sm:text-sm">
-                      {totalProductQuantity} sản phẩm
+                      {totalProductQuantity} quà tặng
                     </p>
                   </div>
                 </div>
@@ -457,7 +318,7 @@ function DetailContent({ template }: { template: MembershipTemplateDetail }) {
             <div className="mt-4 space-y-2.5 sm:mt-6 sm:space-y-3">
               <div className="flex items-start gap-2.5 text-xs leading-5 text-gray-600 sm:text-sm">
                 <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-green-500" />
-                Danh sách sản phẩm và số lượng được thể hiện rõ ràng.
+                Danh mục quà tặng và số lượng được thể hiện rõ ràng.
               </div>
 
               <div className="flex items-start gap-2.5 text-xs leading-5 text-gray-600 sm:text-sm">
@@ -482,7 +343,7 @@ function DetailContent({ template }: { template: MembershipTemplateDetail }) {
               </p>
 
               <h2 className="mt-1.5 text-xl font-extrabold text-gray-900 sm:mt-2 sm:text-2xl">
-                Giới thiệu mẫu thẻ
+                Giới thiệu thẻ thành viên
               </h2>
             </div>
 
@@ -498,22 +359,22 @@ function DetailContent({ template }: { template: MembershipTemplateDetail }) {
           <div className="mb-5 flex items-end justify-between gap-3 sm:mb-7">
             <div className="min-w-0">
               <p className="text-[10px] font-bold uppercase tracking-widest text-pink-600 sm:text-sm">
-                Sản phẩm đi kèm
+                Quà tặng đi kèm
               </p>
 
               <h2 className="mt-1.5 text-xl font-extrabold text-gray-900 sm:mt-2 sm:text-2xl md:text-3xl">
-                Quyền lợi sản phẩm
+                Danh mục quà tặng
               </h2>
 
               <p className="mt-1.5 text-xs text-gray-500 sm:mt-2 sm:text-sm">
-                Các sản phẩm và số lượng được cấu hình trong mẫu thẻ này.
+                Các quà tặng và số lượng được cấu hình trong thẻ thành viên này.
               </p>
             </div>
 
             <div className="flex shrink-0 items-center gap-1.5 rounded-lg bg-pink-50 px-2.5 py-2 text-xs font-bold text-pink-700 sm:gap-2 sm:rounded-xl sm:px-4 sm:py-3 sm:text-sm">
               <Tag className="h-3.5 w-3.5 sm:h-4 sm:w-4" />
               {products.length}
-              <span className="hidden sm:inline">loại sản phẩm</span>
+              <span className="hidden sm:inline">loại quà tặng</span>
             </div>
           </div>
 
@@ -539,10 +400,11 @@ function DetailContent({ template }: { template: MembershipTemplateDetail }) {
 
                   <div className="min-w-0">
                     <p className="text-xs font-bold text-gray-800 sm:text-sm">
-                      Tổng số lượng sản phẩm
+                      Tổng số lượng quà tặng
                     </p>
+
                     <p className="text-[10px] text-gray-500 sm:text-xs">
-                      Theo cấu hình của mẫu thẻ
+                      Theo cấu hình của thẻ thành viên
                     </p>
                   </div>
                 </div>
@@ -557,11 +419,12 @@ function DetailContent({ template }: { template: MembershipTemplateDetail }) {
               <Package className="mx-auto h-10 w-10 text-pink-200 sm:h-12 sm:w-12" />
 
               <h3 className="mt-4 text-sm font-bold text-gray-800 sm:text-base">
-                Chưa có sản phẩm
+                Chưa có quà tặng
               </h3>
 
               <p className="mt-2 text-xs text-gray-500 sm:text-sm">
-                Mẫu thẻ này hiện chưa được cấu hình sản phẩm đi kèm.
+                Thông tin quà tặng đi kèm thẻ thành viên này hiện đang được cập
+                nhật.
               </p>
             </div>
           )}
@@ -573,7 +436,7 @@ function DetailContent({ template }: { template: MembershipTemplateDetail }) {
             className="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl bg-pink-600 px-5 py-3 text-xs font-bold text-white shadow-lg shadow-pink-200 transition hover:-translate-y-0.5 hover:bg-pink-700 sm:px-7 sm:text-sm"
           >
             <ArrowLeft className="h-4 w-4" />
-            Xem các mẫu thẻ khác
+            Xem các thẻ thành viên khác
           </Link>
         </div>
       </div>
@@ -594,7 +457,7 @@ export default function MembershipTemplateDetailView({
   if (status === "error" || !template) {
     return (
       <ErrorView
-        message={error || "Không tìm thấy thông tin mẫu thẻ."}
+        message={error || "Không tìm thấy thông tin thẻ thành viên."}
         onRetry={onRetry}
       />
     );

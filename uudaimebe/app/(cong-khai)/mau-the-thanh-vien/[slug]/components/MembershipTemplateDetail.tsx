@@ -35,15 +35,20 @@ export default function MembershipTemplateDetail() {
 
     const controller = new AbortController();
 
-    fetch(`/api/cong-khai/mau-the-thanh-vien/${encodeURIComponent(slug)}`, {
-      method: "GET",
-      headers: {
-        Accept: "application/json",
-      },
-      cache: "no-store",
-      signal: controller.signal,
-    })
-      .then(async (response) => {
+    async function fetchDetail() {
+      try {
+        const response = await fetch(
+          `/api/cong-khai/mau-the-thanh-vien/${encodeURIComponent(slug)}`,
+          {
+            method: "GET",
+            headers: {
+              Accept: "application/json",
+            },
+            cache: "no-store",
+            signal: controller.signal,
+          },
+        );
+
         let result: MembershipTemplateDetailResponse;
 
         try {
@@ -54,26 +59,23 @@ export default function MembershipTemplateDetail() {
 
         if (!response.ok || !result.success || !result.data) {
           throw new Error(
-            result.message || "Không tìm thấy thông tin mẫu thẻ.",
+            result.message ||
+              "Không tìm thấy thông tin thẻ thành viên Cộng Đồng Bầu.",
           );
         }
 
-        return result.data;
-      })
-      .then((template) => {
         if (controller.signal.aborted) return;
 
         setDetailState({
           slug,
           requestKey: retryKey,
-          template,
+          template: result.data,
           error: "",
         });
-      })
-      .catch((error: unknown) => {
+      } catch (error: unknown) {
         if (controller.signal.aborted) return;
 
-        console.error("[MEMBERSHIP TEMPLATE DETAIL]", error);
+        console.error("[MEMBERSHIP DETAIL]", error);
 
         setDetailState({
           slug,
@@ -82,9 +84,12 @@ export default function MembershipTemplateDetail() {
           error:
             error instanceof Error
               ? error.message
-              : "Đã xảy ra lỗi khi tải thông tin mẫu thẻ.",
+              : "Đã xảy ra lỗi khi tải thông tin thẻ thành viên.",
         });
-      });
+      }
+    }
+
+    fetchDetail();
 
     return () => {
       controller.abort();
@@ -94,9 +99,9 @@ export default function MembershipTemplateDetail() {
   const isCurrentRequest =
     detailState.slug === slug && detailState.requestKey === retryKey;
 
-  const handleRetry = () => {
+  function handleRetry() {
     setRetryKey((current) => current + 1);
-  };
+  }
 
   if (!isCurrentRequest) {
     return <MembershipTemplateDetailView status="loading" />;
@@ -108,7 +113,7 @@ export default function MembershipTemplateDetail() {
         status="error"
         error={
           detailState.error ||
-          "Mẫu thẻ này không tồn tại hoặc đã ngừng hiển thị."
+          "Thẻ thành viên này không tồn tại hoặc hiện không còn được hiển thị."
         }
         onRetry={handleRetry}
       />
