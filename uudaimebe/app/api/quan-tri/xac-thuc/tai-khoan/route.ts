@@ -1,13 +1,12 @@
-import { connection } from "next/server";
-import { NextResponse } from "next/server";
+import { NextRequest, NextResponse } from "next/server";
 
-import { getCurrentAccount } from "@/lib/auth/session";
+import { getAccountFromToken, SESSION_COOKIE_NAME } from "@/lib/auth/session";
 
-export async function GET() {
+export async function GET(request: NextRequest) {
+  const token = request.cookies.get(SESSION_COOKIE_NAME)?.value;
+
   try {
-    await connection();
-
-    const account = await getCurrentAccount();
+    const account = await getAccountFromToken(token);
 
     if (!account || account.vai_tro !== "admin") {
       return NextResponse.json(

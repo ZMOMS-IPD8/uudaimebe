@@ -1,15 +1,16 @@
-import { connection } from "next/server";
-import { NextResponse } from "next/server";
+import { NextRequest, NextResponse } from "next/server";
 
-import { getCurrentMember } from "@/server/thanh-vien/auth";
+import { getAccountFromToken, SESSION_COOKIE_NAME } from "@/lib/auth/session";
 
-export async function GET() {
+import { getMemberFromAccount } from "@/server/thanh-vien/auth";
+
+export async function GET(request: NextRequest) {
+  const token = request.cookies.get(SESSION_COOKIE_NAME)?.value;
+
   try {
-    await connection();
+    const account = await getAccountFromToken(token);
 
-    const member = await getCurrentMember();
-
-    if (!member) {
+    if (!account || account.vai_tro !== "member") {
       return NextResponse.json(
         {
           success: false,
@@ -19,6 +20,25 @@ export async function GET() {
         },
         {
           status: 401,
+          headers: {
+            "Cache-Control": "no-store",
+          },
+        },
+      );
+    }
+
+    const member = await getMemberFromAccount(account);
+
+    if (!member) {
+      return NextResponse.json(
+        {
+          success: false,
+          code: "MEMBER_NOT_FOUND",
+          message: "Không tìm thấy hồ sơ thành viên.",
+          data: null,
+        },
+        {
+          status: 404,
           headers: {
             "Cache-Control": "no-store",
           },
@@ -60,7 +80,7 @@ export async function GET() {
         },
       },
     );
-  } catch (error: unknown) {
+  } catch (error) {
     console.error("[API GET CURRENT MEMBER]", error);
 
     return NextResponse.json(

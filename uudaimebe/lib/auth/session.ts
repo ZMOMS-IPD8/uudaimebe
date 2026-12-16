@@ -97,10 +97,9 @@ export async function createSession(accountId: string): Promise<void> {
   }
 }
 
-export async function getCurrentAccount(): Promise<AuthAccount | null> {
-  const cookieStore = await cookies();
-  const token = cookieStore.get(SESSION_COOKIE_NAME)?.value;
-
+export async function getAccountFromToken(
+  token: string | undefined,
+): Promise<AuthAccount | null> {
   if (!isValidToken(token)) {
     return null;
   }
@@ -144,6 +143,13 @@ export async function getCurrentAccount(): Promise<AuthAccount | null> {
     vai_tro: account.vai_tro,
     trang_thai: account.trang_thai,
   };
+}
+
+export async function getCurrentAccount(): Promise<AuthAccount | null> {
+  const cookieStore = await cookies();
+  const token = cookieStore.get(SESSION_COOKIE_NAME)?.value;
+
+  return getAccountFromToken(token);
 }
 
 export async function requireAccount(): Promise<AuthAccount> {

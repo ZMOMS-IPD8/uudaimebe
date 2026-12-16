@@ -224,7 +224,6 @@ export async function loginMember(input: LoginInput): Promise<AuthAccount> {
   }
 
   const identifier = normalizeLoginIdentifier(validation.data.identifier);
-
   const identifierType = getLoginIdentifierType(identifier);
   const matKhau = validation.data.matKhau;
 
@@ -301,10 +300,10 @@ export async function loginMember(input: LoginInput): Promise<AuthAccount> {
   return safeAccount;
 }
 
-export async function getCurrentMember(): Promise<MemberAccount | null> {
-  const account = await getCurrentAccount();
-
-  if (!account || account.vai_tro !== "member") {
+export async function getMemberFromAccount(
+  account: AuthAccount | null,
+): Promise<MemberAccount | null> {
+  if (!account || account.vai_tro !== "member" || !account.trang_thai) {
     return null;
   }
 
@@ -329,6 +328,12 @@ export async function getCurrentMember(): Promise<MemberAccount | null> {
     ...account,
     thanh_vien: member ?? null,
   };
+}
+
+export async function getCurrentMember(): Promise<MemberAccount | null> {
+  const account = await getCurrentAccount();
+
+  return getMemberFromAccount(account);
 }
 
 export async function getMemberByAccountId(
