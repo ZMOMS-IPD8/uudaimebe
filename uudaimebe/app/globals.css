@@ -4,12 +4,7 @@
 
 @custom-variant dark (&:is(.dark *));
 
-/* =====================================================
-   1. DESIGN TOKENS
-===================================================== */
-
 :root {
-  /* Brand */
   --primary: #d7407a;
   --primary-hover: #c33169;
   --primary-active: #ae285c;
@@ -17,43 +12,34 @@
   --primary-soft: #fff5f8;
   --primary-foreground: #ffffff;
 
-  /* Background */
   --background: #ffffff;
   --background-secondary: #f8f8fa;
   --background-tertiary: #f1f2f5;
 
-  /* Foreground */
   --foreground: #20212a;
   --text-primary: #20212a;
   --text-secondary: #656775;
   --text-muted: #9294a0;
 
-  /* Card */
   --card: #ffffff;
   --card-foreground: #20212a;
 
-  /* Popover */
   --popover: #ffffff;
   --popover-foreground: #20212a;
 
-  /* Secondary */
   --secondary: #f4f4f6;
   --secondary-foreground: #20212a;
 
-  /* Muted */
   --muted: #f4f4f6;
   --muted-foreground: #777987;
 
-  /* Accent */
   --accent: #fcebf2;
   --accent-foreground: #c33169;
 
-  /* Border */
   --border: #e7e7ec;
   --input: #e2e2e8;
   --ring: #d7407a;
 
-  /* Status */
   --success: #15966a;
   --success-light: #e9f8f1;
 
@@ -68,14 +54,12 @@
 
   --destructive: #dc4141;
 
-  /* Charts */
   --chart-1: #d7407a;
   --chart-2: #3478d4;
   --chart-3: #15966a;
   --chart-4: #d58a18;
   --chart-5: #8b70c9;
 
-  /* Sidebar */
   --sidebar: #ffffff;
   --sidebar-foreground: #20212a;
   --sidebar-primary: #d7407a;
@@ -85,26 +69,18 @@
   --sidebar-border: #e7e7ec;
   --sidebar-ring: #d7407a;
 
-  /* Radius */
   --radius: 0.75rem;
 
-  /* Shadows */
   --shadow-sm: 0 1px 3px rgb(20 20 40 / 5%);
   --shadow-md: 0 4px 12px rgb(20 20 40 / 6%);
   --shadow-lg: 0 12px 32px rgb(20 20 40 / 8%);
 
-  /* Layout */
   --container-width: 1440px;
   --sidebar-width: 260px;
   --header-height: 68px;
 
-  /* Typography */
   --font-main: var(--font-be-vietnam-pro), Arial, sans-serif;
 }
-
-/* =====================================================
-   2. DARK MODE
-===================================================== */
 
 .dark {
   --background: #17171c;
@@ -153,10 +129,6 @@
   --sidebar-border: #353540;
   --sidebar-ring: #f076a3;
 }
-
-/* =====================================================
-   3. TAILWIND THEME
-===================================================== */
 
 @theme inline {
   --font-sans: var(--font-be-vietnam-pro), Arial, sans-serif;
@@ -231,12 +203,9 @@
   --radius-3xl: calc(var(--radius) + 12px);
 }
 
-/* =====================================================
-   4. BASE STYLES
-===================================================== */
-
 @layer base {
   * {
+    box-sizing: border-box;
     @apply border-border outline-ring/50;
   }
 
@@ -248,6 +217,7 @@
   }
 
   body {
+    min-width: 320px;
     min-height: 100vh;
     margin: 0;
     background: var(--background);
@@ -294,10 +264,6 @@
   }
 }
 
-/* =====================================================
-   5. TYPOGRAPHY
-===================================================== */
-
 h1,
 h2,
 h3,
@@ -319,10 +285,6 @@ strong,
 b {
   font-weight: 700;
 }
-
-/* =====================================================
-   6. SCROLLBAR
-===================================================== */
 
 * {
   scrollbar-width: thin;
@@ -347,21 +309,22 @@ b {
   background: #b8b8c3;
 }
 
-/* =====================================================
-   7. LAYOUT UTILITIES
-===================================================== */
-
+/* Shared container */
 .container-app {
   width: 100%;
   max-width: var(--container-width);
+  min-width: 0;
   margin-inline: auto;
   padding-inline: 24px;
+  box-sizing: border-box;
 }
 
+/* Full-width page content */
 .page-container {
   width: 100%;
   min-width: 0;
   padding: 24px;
+  box-sizing: border-box;
 }
 
 .section-spacing {
@@ -369,10 +332,6 @@ b {
   flex-direction: column;
   gap: 20px;
 }
-
-/* =====================================================
-   8. RESPONSIVE
-===================================================== */
 
 @media (max-width: 1024px) {
   .container-app {
@@ -411,10 +370,6 @@ b {
     width: 100%;
   }
 }
-
-/* =====================================================
-   9. ACCESSIBILITY
-===================================================== */
 
 :focus-visible {
   outline: 2px solid var(--ring);

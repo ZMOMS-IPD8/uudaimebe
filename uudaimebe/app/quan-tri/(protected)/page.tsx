@@ -1,12 +1,12 @@
 const dashboardItems = [
   {
-    title: "Hội viên",
-    description: "Quản lý thông tin hội viên",
+    title: "Thành viên",
+    description: "Quản lý thông tin thành viên",
     icon: "👥",
   },
   {
-    title: "Vé hội viên",
-    description: "Quản lý vé và quyền lợi",
+    title: "Thẻ thành viên",
+    description: "Quản lý thẻ và quyền lợi thành viên",
     icon: "🎫",
   },
   {
@@ -24,7 +24,6 @@ const dashboardItems = [
 export default function AdminDashboardPage() {
   return (
     <div className="min-h-screen">
-      {/* Page heading */}
       <div className="mb-8">
         <p className="text-sm font-semibold uppercase tracking-wider text-[#D7407A]">
           QUẢN TRỊ HỆ THỐNG
@@ -35,25 +34,23 @@ export default function AdminDashboardPage() {
         </h1>
 
         <p className="mt-2 text-sm text-gray-500">
-          Theo dõi và quản lý hoạt động của hệ thống Ưu Đãi Mẹ Bé.
+          Theo dõi và quản lý hoạt động của Cộng Đồng Bầu.
         </p>
       </div>
 
-      {/* Welcome section */}
       <section className="mb-8 overflow-hidden rounded-2xl bg-gradient-to-r from-[#D7407A] to-[#E66A98] p-7 text-white shadow-sm">
         <p className="text-sm font-medium text-white/80">TRUNG TÂM QUẢN TRỊ</p>
 
         <h2 className="mt-2 text-2xl font-bold">
-          Chào mừng đến với Ưu Đãi Mẹ Bé
+          Chào mừng đến với Cộng Đồng Bầu
         </h2>
 
         <p className="mt-2 max-w-2xl text-sm leading-relaxed text-white/90">
-          Quản lý hội viên, gói hội viên, đơn hàng và các hoạt động vận hành
+          Quản lý thành viên, thẻ thành viên, đơn hàng và các hoạt động vận hành
           trên cùng một hệ thống.
         </p>
       </section>
 
-      {/* Statistics */}
       <section>
         <div className="mb-5">
           <h2 className="text-lg font-bold text-[#172B4D]">
@@ -93,7 +90,6 @@ export default function AdminDashboardPage() {
         </div>
       </section>
 
-      {/* System information */}
       <section className="mt-8 rounded-2xl border border-gray-100 bg-white p-6 shadow-sm">
         <h2 className="text-base font-bold text-[#172B4D]">
           Thông tin hệ thống
@@ -101,8 +97,8 @@ export default function AdminDashboardPage() {
 
         <div className="mt-5 grid gap-4 sm:grid-cols-2">
           <div>
-            <p className="text-sm text-gray-500">Tên hệ thống</p>
-            <p className="mt-1 font-medium text-[#172B4D]">Ưu Đãi Mẹ Bé</p>
+            <p className="text-sm text-gray-500">Tên cộng đồng</p>
+            <p className="mt-1 font-medium text-[#172B4D]">Cộng Đồng Bầu</p>
           </div>
 
           <div>

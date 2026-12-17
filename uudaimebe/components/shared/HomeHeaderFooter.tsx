@@ -28,9 +28,9 @@ async function HomeHeaderContent() {
 
   return (
     <header className="sticky top-0 z-50 border-b border-pink-100/80 bg-white/95 backdrop-blur-xl">
-      <div className="mx-auto flex min-h-[72px] max-w-[1440px] items-center justify-between gap-4 px-4 sm:px-6 lg:px-10">
-        <Link href="/" className="flex shrink-0 items-center gap-2.5">
-          <div className="relative h-11 w-11 overflow-hidden rounded-xl">
+      <div className="container-app flex min-h-[72px] items-center justify-between gap-4">
+        <Link href="/" className="flex min-w-0 shrink-0 items-center gap-2.5">
+          <div className="relative h-11 w-11 shrink-0 overflow-hidden rounded-xl">
             <Image
               src="/logo-cdb.png"
               alt="Logo Cộng Đồng Bầu"
@@ -40,17 +40,17 @@ async function HomeHeaderContent() {
             />
           </div>
 
-          <div className="leading-tight">
-            <p className="text-base font-extrabold tracking-tight text-[#D7407A] sm:text-lg">
+          <div className="min-w-0 leading-tight">
+            <p className="whitespace-nowrap text-base font-extrabold tracking-tight text-[#D7407A] sm:text-lg">
               ƯU ĐÃI MẸ BÉ
             </p>
-            <p className="mt-1 text-[10px] text-gray-500 sm:text-[11px]">
+            <p className="mt-1 whitespace-nowrap text-[10px] text-gray-500 sm:text-[11px]">
               Đặc quyền dành riêng cho mẹ và bé
             </p>
           </div>
         </Link>
 
-        <nav className="hidden items-center gap-5 text-sm font-semibold text-gray-600 xl:flex">
+        <nav className="hidden min-w-0 flex-1 items-center justify-center gap-3 text-[13px] font-semibold text-gray-600 2xl:flex 2xl:gap-5">
           {navigationLinks.map((item) => (
             <Link
               key={item.href}
@@ -62,17 +62,17 @@ async function HomeHeaderContent() {
           ))}
         </nav>
 
-        <div className="hidden shrink-0 items-center gap-3 sm:flex">
+        <div className="hidden shrink-0 items-center gap-2 xl:flex">
           {isLoggedIn ? (
             <Link
               href={MEMBER_DASHBOARD_PATH}
-              className="flex max-w-[220px] items-center gap-2 rounded-full border border-pink-100 px-3 py-2 transition hover:bg-pink-50"
+              className="flex max-w-[200px] items-center gap-2 rounded-full border border-pink-100 px-3 py-2 transition hover:bg-pink-50"
             >
               <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-pink-100 text-sm font-bold text-[#D7407A]">
                 {memberInitial}
               </span>
 
-              <span className="max-w-[150px] truncate text-sm font-semibold text-[#D7407A]">
+              <span className="max-w-[130px] truncate text-sm font-semibold text-[#D7407A]">
                 {memberName}
               </span>
             </Link>
@@ -80,14 +80,14 @@ async function HomeHeaderContent() {
             <>
               <Link
                 href={MEMBER_LOGIN_PATH}
-                className="rounded-full px-4 py-2.5 text-sm font-semibold text-[#D7407A] transition hover:bg-pink-50"
+                className="whitespace-nowrap rounded-full px-3 py-2.5 text-sm font-semibold text-[#D7407A] transition hover:bg-pink-50"
               >
                 Đăng nhập
               </Link>
 
               <Link
                 href={MEMBER_REGISTER_PATH}
-                className="rounded-full bg-[#D7407A] px-5 py-2.5 text-sm font-semibold text-white shadow-md shadow-pink-200 transition hover:bg-[#C33169]"
+                className="whitespace-nowrap rounded-full bg-[#D7407A] px-4 py-2.5 text-sm font-semibold text-white shadow-md shadow-pink-200 transition hover:bg-[#C33169]"
               >
                 Tham gia ngay
               </Link>
@@ -95,7 +95,7 @@ async function HomeHeaderContent() {
           )}
         </div>
 
-        <details className="relative sm:hidden">
+        <details className="relative shrink-0 sm:hidden">
           <summary className="flex h-10 w-10 cursor-pointer list-none items-center justify-center rounded-xl border border-pink-100 text-[#D7407A]">
             <span className="text-xl">☰</span>
           </summary>
@@ -160,7 +160,7 @@ export function HomeHeader() {
     <Suspense
       fallback={
         <header className="sticky top-0 z-50 border-b border-pink-100/80 bg-white/95 backdrop-blur-xl">
-          <div className="mx-auto flex min-h-[72px] max-w-[1440px] items-center px-4 sm:px-6 lg:px-10">
+          <div className="container-app flex min-h-[72px] items-center">
             <div className="h-10 w-10 animate-pulse rounded-xl bg-pink-100" />
             <div className="ml-3 space-y-2">
               <div className="h-4 w-28 animate-pulse rounded bg-pink-100" />
@@ -177,11 +177,11 @@ export function HomeHeader() {
 
 export function HomeFooter() {
   return (
-    <footer className="bg-[#29212A] px-4 py-10 text-white sm:px-6">
-      <div className="mx-auto flex max-w-[1200px] flex-col justify-between gap-8 md:flex-row">
+    <footer className="bg-[#29212A] py-10 text-white">
+      <div className="container-app flex flex-col justify-between gap-8 md:flex-row">
         <div className="max-w-sm">
           <Link href="/" className="flex items-center gap-3">
-            <div className="relative h-12 w-12 overflow-hidden rounded-xl bg-white p-1">
+            <div className="relative h-12 w-12 shrink-0 overflow-hidden rounded-xl bg-white p-1">
               <Image
                 src="/logo-cdb.png"
                 alt="Cộng Đồng Bầu"

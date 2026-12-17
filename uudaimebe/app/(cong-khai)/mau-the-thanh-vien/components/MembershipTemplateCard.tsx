@@ -10,6 +10,7 @@ import type { MembershipTemplate } from "../types/membershipTemplate.types";
 interface MembershipTemplateCardProps {
   template: MembershipTemplate;
   index: number;
+  zaloUrl?: string;
 }
 
 type MediaInfo = {
@@ -17,9 +18,6 @@ type MediaInfo = {
   url: string | null;
   videoId: string | null;
 };
-
-const ZALO_OA_URL =
-  process.env.NEXT_PUBLIC_ZALO_GROUP_ACTIVATE || "https://zalo.me";
 
 function parsePrice(value: string | number | null | undefined): number | null {
   if (value === null || value === undefined || value === "") {
@@ -110,6 +108,7 @@ function getMediaInfo(value: string | null | undefined): MediaInfo {
 export default function MembershipTemplateCard({
   template,
   index,
+  zaloUrl,
 }: MembershipTemplateCardProps) {
   const [isHovered, setIsHovered] = useState(false);
 
@@ -140,6 +139,11 @@ export default function MembershipTemplateCard({
     listedPrice !== null && sellingPrice !== null && listedPrice > sellingPrice;
 
   const detailUrl = `/mau-the-thanh-vien/${encodeURIComponent(template.slug)}`;
+
+  const contactUrl =
+    typeof zaloUrl === "string" && zaloUrl.trim()
+      ? zaloUrl.trim()
+      : "https://zalo.me";
 
   return (
     <article
@@ -252,7 +256,7 @@ export default function MembershipTemplateCard({
         </div>
 
         <a
-          href={ZALO_OA_URL}
+          href={contactUrl}
           target="_blank"
           rel="noopener noreferrer"
           aria-label={`Liên hệ mua ${templateName} qua Zalo`}

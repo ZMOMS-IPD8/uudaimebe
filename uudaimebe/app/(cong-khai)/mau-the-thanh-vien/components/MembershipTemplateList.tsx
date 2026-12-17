@@ -1,18 +1,24 @@
+"use client";
+
+import { useCallback, useEffect, useRef, useState } from "react";
 import { Package, RefreshCw } from "lucide-react";
 
-import type { MembershipTemplate } from "../types/membershipTemplate.types";
+import type {
+  MembershipTemplate,
+  MembershipTemplateResponse,
+} from "../types/membershipTemplate.types";
+
 import MembershipTemplateCard from "./MembershipTemplateCard";
 
 interface MembershipTemplateListProps {
-  membershipTemplates: MembershipTemplate[];
-  loading: boolean;
-  error: string;
-  onRetry: () => void;
+  zaloUrl: string;
 }
+
+const API_URL = "/api/cong-khai/mau-the-thanh-vien?page=1&pageSize=100";
 
 function TemplateLoading() {
   return (
-    <div className="mt-12 grid gap-7 sm:grid-cols-2 lg:grid-cols-3">
+    <div className="mt-12 grid grid-cols-1 items-stretch gap-7 sm:grid-cols-2 lg:grid-cols-3">
       {Array.from({ length: 3 }).map((_, index) => (
         <div
           key={index}
@@ -85,15 +91,113 @@ function TemplateEmpty() {
 }
 
 export default function MembershipTemplateList({
-  membershipTemplates,
-  loading,
-  error,
-  onRetry,
+  zaloUrl,
 }: MembershipTemplateListProps) {
+  const [membershipTemplates, setMembershipTemplates] = useState<
+    MembershipTemplate[]
+  >([]);
+
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState("");
+
+  const activeControllerRef = useRef<AbortController | null>(null);
+
+  const loadMembershipTemplates = useCallback((controller: AbortController) => {
+    const { signal } = controller;
+
+    fetch(API_URL, {
+      method: "GET",
+      headers: {
+        Accept: "application/json",
+      },
+      cache: "no-store",
+      signal,
+    })
+      .then(async (response) => {
+        let result: MembershipTemplateResponse;
+
+        try {
+          result = (await response.json()) as MembershipTemplateResponse;
+        } catch {
+          throw new Error("Máy chủ trả về dữ liệu không hợp lệ.");
+        }
+
+        if (!response.ok || !result.success) {
+          throw new Error(
+            result.message || "Không thể tải danh sách thẻ thành viên.",
+          );
+        }
+
+        if (!Array.isArray(result.data)) {
+          throw new Error("Dữ liệu danh sách thẻ thành viên không hợp lệ.");
+        }
+
+        return result.data;
+      })
+      .then((data) => {
+        if (signal.aborted || activeControllerRef.current !== controller) {
+          return;
+        }
+
+        setMembershipTemplates(data);
+        setError("");
+      })
+      .catch((err: unknown) => {
+        if (signal.aborted || activeControllerRef.current !== controller) {
+          return;
+        }
+
+        console.error("[MEMBERSHIP TEMPLATE LIST]", err);
+
+        setMembershipTemplates([]);
+
+        setError(
+          err instanceof Error
+            ? err.message
+            : "Đã xảy ra lỗi khi tải danh sách thẻ thành viên.",
+        );
+      })
+      .finally(() => {
+        if (!signal.aborted && activeControllerRef.current === controller) {
+          activeControllerRef.current = null;
+          setLoading(false);
+        }
+      });
+  }, []);
+
+  useEffect(() => {
+    const controller = new AbortController();
+
+    activeControllerRef.current = controller;
+
+    loadMembershipTemplates(controller);
+
+    return () => {
+      controller.abort();
+
+      if (activeControllerRef.current === controller) {
+        activeControllerRef.current = null;
+      }
+    };
+  }, [loadMembershipTemplates]);
+
+  const handleRetry = useCallback(() => {
+    activeControllerRef.current?.abort();
+
+    const controller = new AbortController();
+
+    activeControllerRef.current = controller;
+
+    setLoading(true);
+    setError("");
+
+    loadMembershipTemplates(controller);
+  }, [loadMembershipTemplates]);
+
   return (
     <section className="container-app py-16 sm:py-20">
-      <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
-        <div>
+      <div className="flex min-w-0 flex-col justify-between gap-4 sm:flex-row sm:items-end">
+        <div className="min-w-0">
           <p className="text-xs font-bold tracking-[0.2em] text-[#D7407A]">
             CỘNG ĐỒNG BẦU
           </p>
@@ -108,7 +212,7 @@ export default function MembershipTemplateList({
         </div>
 
         {!loading && !error && membershipTemplates.length > 0 && (
-          <div className="inline-flex items-center gap-2 self-start rounded-full bg-pink-50 px-4 py-2 text-sm font-semibold text-[#D7407A] sm:self-auto">
+          <div className="inline-flex shrink-0 items-center gap-2 self-start rounded-full bg-pink-50 px-4 py-2 text-sm font-semibold text-[#D7407A] sm:self-auto">
             <Package size={16} />
             {membershipTemplates.length} thẻ thành viên
           </div>
@@ -117,19 +221,22 @@ export default function MembershipTemplateList({
 
       {loading && <TemplateLoading />}
 
-      {!loading && error && <TemplateError error={error} onRetry={onRetry} />}
+      {!loading && error && (
+        <TemplateError error={error} onRetry={handleRetry} />
+      )}
 
       {!loading && !error && membershipTemplates.length === 0 && (
         <TemplateEmpty />
       )}
 
       {!loading && !error && membershipTemplates.length > 0 && (
-        <div className="mt-10 grid items-stretch gap-7 sm:grid-cols-2 lg:grid-cols-3">
+        <div className="mt-10 grid grid-cols-1 items-stretch gap-7 sm:grid-cols-2 lg:grid-cols-3">
           {membershipTemplates.map((template, index) => (
             <MembershipTemplateCard
               key={template.id}
               template={template}
               index={index}
+              zaloUrl={zaloUrl}
             />
           ))}
         </div>
