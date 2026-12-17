@@ -1,9 +1,24 @@
+import { Suspense } from "react";
 import { redirect } from "next/navigation";
 import AuthLayout from "../components/AuthLayout";
 import StaffLoginForm from "./components/StaffLoginForm";
 import { getCurrentStaff } from "@/server/nhan-vien";
 
-export default async function StaffLoginPage() {
+function StaffLoginLoading() {
+  return (
+    <AuthLayout>
+      <div className="space-y-5">
+        <div className="h-4 w-32 animate-pulse rounded bg-pink-100" />
+        <div className="h-9 w-64 animate-pulse rounded bg-slate-100" />
+        <div className="h-4 w-full animate-pulse rounded bg-slate-100" />
+        <div className="h-12 w-full animate-pulse rounded-xl bg-slate-100" />
+        <div className="h-12 w-full animate-pulse rounded-xl bg-pink-100" />
+      </div>
+    </AuthLayout>
+  );
+}
+
+async function StaffLoginContent() {
   const staff = await getCurrentStaff();
 
   if (staff) {
@@ -38,5 +53,13 @@ export default async function StaffLoginPage() {
         </p>
       </div>
     </AuthLayout>
+  );
+}
+
+export default function StaffLoginPage() {
+  return (
+    <Suspense fallback={<StaffLoginLoading />}>
+      <StaffLoginContent />
+    </Suspense>
   );
 }
