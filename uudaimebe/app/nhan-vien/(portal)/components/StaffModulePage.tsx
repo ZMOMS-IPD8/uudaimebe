@@ -7,12 +7,15 @@ type Props = {
 export default function StaffModulePage({ title, description, icon }: Props) {
   return (
     <div className="space-y-6">
+      {/* Page header */}
       <div className="flex flex-wrap items-center justify-between gap-4">
         <div>
           <p className="text-xs font-medium text-slate-400">
-            ZMoms / Nhân viên
+            Cộng Đồng Bầu / Nhân viên
           </p>
+
           <h1 className="mt-2 text-2xl font-bold text-[#102b55]">{title}</h1>
+
           <p className="mt-2 text-sm text-slate-500">{description}</p>
         </div>
 
@@ -21,6 +24,7 @@ export default function StaffModulePage({ title, description, icon }: Props) {
         </div>
       </div>
 
+      {/* Summary */}
       <div className="grid gap-4 sm:grid-cols-3">
         {["Tổng số", "Đang xử lý", "Hoàn thành"].map((label) => (
           <div
@@ -28,20 +32,24 @@ export default function StaffModulePage({ title, description, icon }: Props) {
             className="rounded-2xl border border-slate-200 bg-white p-5"
           >
             <p className="text-sm text-slate-500">{label}</p>
+
             <p className="mt-3 text-2xl font-bold text-slate-300">—</p>
+
             <p className="mt-1 text-xs text-slate-400">Chưa kết nối dữ liệu</p>
           </div>
         ))}
       </div>
 
+      {/* Data section */}
       <section className="overflow-hidden rounded-2xl border border-slate-200 bg-white">
         <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 p-5">
           <div>
             <h2 className="font-bold text-[#102b55]">
               Danh sách {title.toLowerCase()}
             </h2>
+
             <p className="mt-1 text-xs text-slate-400">
-              Dữ liệu sẽ được hiển thị sau khi tích hợp nghiệp vụ.
+              Dữ liệu thuộc chương trình Ưu Đãi Mẹ Bé.
             </p>
           </div>
 

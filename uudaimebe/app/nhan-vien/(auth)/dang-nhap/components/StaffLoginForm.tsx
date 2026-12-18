@@ -16,7 +16,9 @@ export default function StaffLoginForm() {
     event.preventDefault();
     setError("");
 
-    if (!/^0[35789]\d{8}$/.test(soDienThoai.trim())) {
+    const phone = soDienThoai.trim();
+
+    if (!/^0[35789]\d{8}$/.test(phone)) {
       setError("Vui lòng nhập số điện thoại hợp lệ.");
       return;
     }
@@ -35,7 +37,7 @@ export default function StaffLoginForm() {
           "Content-Type": "application/json",
         },
         body: JSON.stringify({
-          soDienThoai: soDienThoai.trim(),
+          soDienThoai: phone,
           matKhau,
         }),
       });
@@ -58,16 +60,31 @@ export default function StaffLoginForm() {
 
   return (
     <form onSubmit={handleSubmit} className="space-y-5">
+      {/* Phone */}
       <div>
         <label
           htmlFor="soDienThoai"
-          className="mb-2 block text-sm font-semibold text-slate-700"
+          className="mb-2 block text-sm font-semibold text-foreground"
         >
           Số điện thoại
         </label>
 
-        <div className="flex h-12 items-center rounded-xl border border-slate-200 bg-white px-4 transition focus-within:border-[#ec068d] focus-within:ring-4 focus-within:ring-pink-50">
-          <span className="mr-3 text-slate-400">☎</span>
+        <div className="flex h-12 items-center rounded-xl border border-input bg-white px-4 transition focus-within:border-primary focus-within:ring-4 focus-within:ring-primary/10">
+          <svg
+            aria-hidden="true"
+            viewBox="0 0 24 24"
+            fill="none"
+            className="mr-3 h-5 w-5 shrink-0 text-text-muted"
+            stroke="currentColor"
+            strokeWidth="1.7"
+          >
+            <path
+              d="M5 3.5h3l1.5 4-2 1.5a15 15 0 0 0 7.5 7.5l1.5-2 4 1.5v3c0 1.1-.9 2-2 2C10 20.5 3.5 14 3.5 5.5c0-1.1.4-2 1.5-2Z"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+            />
+          </svg>
+
           <input
             id="soDienThoai"
             type="tel"
@@ -77,23 +94,33 @@ export default function StaffLoginForm() {
             value={soDienThoai}
             onChange={(event) => setSoDienThoai(event.target.value)}
             disabled={loading}
-            className="h-full w-full bg-transparent text-sm text-slate-800 outline-none placeholder:text-slate-400 disabled:opacity-60"
+            className="h-full w-full bg-transparent text-sm text-foreground outline-none placeholder:text-text-muted disabled:opacity-60"
           />
         </div>
       </div>
 
+      {/* Password */}
       <div>
-        <div className="mb-2 flex items-center justify-between">
-          <label
-            htmlFor="matKhau"
-            className="block text-sm font-semibold text-slate-700"
-          >
-            Mật khẩu
-          </label>
-        </div>
+        <label
+          htmlFor="matKhau"
+          className="mb-2 block text-sm font-semibold text-foreground"
+        >
+          Mật khẩu
+        </label>
 
-        <div className="flex h-12 items-center rounded-xl border border-slate-200 bg-white px-4 transition focus-within:border-[#ec068d] focus-within:ring-4 focus-within:ring-pink-50">
-          <span className="mr-3 text-slate-400">●</span>
+        <div className="flex h-12 items-center rounded-xl border border-input bg-white px-4 transition focus-within:border-primary focus-within:ring-4 focus-within:ring-primary/10">
+          <svg
+            aria-hidden="true"
+            viewBox="0 0 24 24"
+            fill="none"
+            className="mr-3 h-5 w-5 shrink-0 text-text-muted"
+            stroke="currentColor"
+            strokeWidth="1.7"
+          >
+            <rect x="4" y="10" width="16" height="11" rx="2" />
+            <path d="M8 10V7a4 4 0 0 1 8 0v3" strokeLinecap="round" />
+          </svg>
+
           <input
             id="matKhau"
             type={showPassword ? "text" : "password"}
@@ -102,39 +129,44 @@ export default function StaffLoginForm() {
             value={matKhau}
             onChange={(event) => setMatKhau(event.target.value)}
             disabled={loading}
-            className="h-full w-full bg-transparent text-sm text-slate-800 outline-none placeholder:text-slate-400 disabled:opacity-60"
+            className="h-full w-full bg-transparent text-sm text-foreground outline-none placeholder:text-text-muted disabled:opacity-60"
           />
 
           <button
             type="button"
             onClick={() => setShowPassword((value) => !value)}
-            className="ml-2 shrink-0 text-xs font-semibold text-slate-400 hover:text-[#102b55]"
+            disabled={loading}
+            className="ml-2 shrink-0 text-xs font-semibold text-text-muted transition hover:text-primary disabled:opacity-50"
           >
             {showPassword ? "Ẩn" : "Hiện"}
           </button>
         </div>
       </div>
 
+      {/* Error */}
       {error && (
         <div
           role="alert"
-          className="rounded-xl border border-red-100 bg-red-50 px-4 py-3 text-sm text-red-600"
+          className="rounded-xl border border-danger/20 bg-danger-light px-4 py-3 text-sm text-danger"
         >
           {error}
         </div>
       )}
 
+      {/* Submit */}
       <button
         type="submit"
         disabled={loading}
-        className="flex h-12 w-full items-center justify-center rounded-xl bg-[#102b55] px-5 text-sm font-bold text-white shadow-lg shadow-blue-900/10 transition hover:bg-[#173b70] disabled:cursor-not-allowed disabled:opacity-60"
+        className="flex h-12 w-full items-center justify-center rounded-xl bg-primary px-5 text-sm font-bold text-primary-foreground shadow-md shadow-primary/15 transition hover:bg-primary-hover active:bg-primary-active disabled:cursor-not-allowed disabled:opacity-60"
       >
         {loading ? "Đang xác thực..." : "Đăng nhập hệ thống"}
-        {!loading && <span className="ml-2">→</span>}
+
+        {!loading && <span className="ml-2 text-lg">→</span>}
       </button>
 
-      <p className="text-center text-xs leading-5 text-slate-400">
-        Tài khoản được cấp bởi quản trị viên hệ thống.
+      {/* Support */}
+      <p className="text-center text-xs leading-6 text-text-muted">
+        Tài khoản được cấp bởi quản trị viên chương trình.
         <br />
         Vui lòng liên hệ quản trị viên nếu bạn gặp sự cố đăng nhập.
       </p>
