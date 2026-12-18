@@ -309,24 +309,29 @@ export async function getMemberFromAccount(
 
   const result = await db.query(
     `SELECT
-      id,
-      tai_khoan_id,
-      loai_thanh_vien,
-      ngay_du_sinh,
-      ngay_sinh_cua_be,
-      tinh_thanh_dang_song,
-      ghi_chu
-    FROM public.thanh_vien
-    WHERE tai_khoan_id = $1
+      tv.id,
+      tv.tai_khoan_id,
+      tv.loai_thanh_vien,
+      tv.ngay_du_sinh,
+      tv.ngay_sinh_cua_be,
+      tv.tinh_thanh_dang_song,
+      tv.ghi_chu
+    FROM public.thanh_vien tv
+    WHERE tv.tai_khoan_id = $1
+      AND tv.trang_thai = TRUE
     LIMIT 1`,
     [account.id],
   );
 
   const member = result.rows[0] as MemberProfile | undefined;
 
+  if (!member) {
+    return null;
+  }
+
   return {
     ...account,
-    thanh_vien: member ?? null,
+    thanh_vien: member,
   };
 }
 
@@ -360,6 +365,7 @@ export async function getMemberByAccountId(
     WHERE tk.id = $1
       AND tk.vai_tro = 'member'
       AND tk.trang_thai = TRUE
+      AND tv.trang_thai = TRUE
     LIMIT 1`,
     [accountId],
   );

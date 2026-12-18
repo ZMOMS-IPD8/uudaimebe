@@ -1,93 +1,136 @@
 import Link from "next/link";
+import { redirect } from "next/navigation";
 
-const MEMBER_STATS = [
-  {
-    label: "Thẻ thành viên",
-    value: "02",
-    description: "Thẻ đã kích hoạt",
-    icon: "▤",
-    href: "/thanh-vien/the-thanh-vien",
-  },
-  {
-    label: "Quà tặng",
-    value: "03",
-    description: "Quà đang chờ nhận",
-    icon: "♧",
-    href: "/thanh-vien/van-chuyen",
-  },
-  {
-    label: "Lớp tiền sản",
-    value: "01",
-    description: "Lớp đang đăng ký",
-    icon: "♡",
-    href: "/thanh-vien/lop-tien-san",
-  },
-];
+import { getCurrentMember } from "@/server/thanh-vien/auth";
+import { getMemberActivatedCards } from "@/server/thanh-vien/the-thanh-vien";
 
-const ACTIVATED_CARDS = [
-  {
-    id: "ZM001",
-    name: "Thẻ thành viên ZMoms",
-    code: "ZMOMS-2026-0001",
-    status: "Đang hoạt động",
-    expiry: "31/12/2027",
-    color: "from-[#E94F91] to-[#C92D70]",
-  },
-  {
-    id: "ZM002",
-    name: "Thẻ ưu đãi mẹ và bé",
-    code: "ZMOMS-2026-0002",
-    status: "Đang hoạt động",
-    expiry: "31/12/2027",
-    color: "from-[#8B6BCB] to-[#6446A5]",
-  },
-];
+function formatNumber(value: number) {
+  return new Intl.NumberFormat("vi-VN").format(value);
+}
+
+function formatDate(value: string | Date | null) {
+  if (!value) return "Chưa cập nhật";
+
+  const date = value instanceof Date ? value : new Date(value);
+
+  if (Number.isNaN(date.getTime())) return "Chưa cập nhật";
+
+  const day = String(date.getUTCDate()).padStart(2, "0");
+  const month = String(date.getUTCMonth() + 1).padStart(2, "0");
+  const year = date.getUTCFullYear();
+
+  return `${day}/${month}/${year}`;
+}
+
+function SummaryCard({
+  label,
+  value,
+  description,
+  icon,
+  href,
+}: {
+  label: string;
+  value: number;
+  description: string;
+  icon: string;
+  href: string;
+}) {
+  return (
+    <Link
+      href={href}
+      className="group rounded-2xl border border-[#F2E4EA] bg-white p-5 transition hover:-translate-y-1 hover:border-pink-200 hover:shadow-lg hover:shadow-pink-100/50"
+    >
+      <div className="flex items-center justify-between gap-3">
+        <span className="text-sm font-medium text-[#656775]">{label}</span>
+
+        <span className="flex h-11 w-11 items-center justify-center rounded-xl bg-[#FFF0F5] text-xl text-[#D7407A]">
+          {icon}
+        </span>
+      </div>
+
+      <p className="mt-4 text-3xl font-extrabold text-[#20212A]">
+        {formatNumber(value).padStart(2, "0")}
+      </p>
+
+      <div className="mt-2 flex items-center justify-between gap-2">
+        <span className="text-xs text-[#9294A0]">{description}</span>
+
+        <span className="text-sm text-[#D7407A] transition group-hover:translate-x-1">
+          →
+        </span>
+      </div>
+    </Link>
+  );
+}
 
 const QUICK_LINKS = [
   {
     title: "Thông tin cá nhân",
-    description: "Cập nhật hồ sơ thành viên",
+    description: "Xem thông tin hồ sơ thành viên",
     icon: "♙",
     href: "/thanh-vien/thong-tin-ca-nhan",
   },
   {
     title: "Thẻ thành viên",
-    description: "Xem thẻ và quyền lợi",
+    description: "Xem thẻ và quyền lợi được hưởng",
     icon: "▤",
     href: "/thanh-vien/the-thanh-vien",
   },
   {
-    title: "Quà tặng & vận chuyển",
-    description: "Theo dõi tình trạng quà",
+    title: "Địa chỉ giao hàng",
+    description: "Quản lý địa chỉ nhận quà",
+    icon: "⌖",
+    href: "/thanh-vien/dia-chi",
+  },
+  {
+    title: "Quà tặng và vận chuyển",
+    description: "Theo dõi đơn hàng và tình trạng giao quà",
     icon: "♧",
     href: "/thanh-vien/van-chuyen",
   },
-  {
-    title: "Lớp tiền sản",
-    description: "Khám phá các lớp học",
-    icon: "♡",
-    href: "/thanh-vien/lop-tien-san",
-  },
 ];
 
-export default function MemberDashboardPage() {
+export default async function MemberDashboardPage() {
+  const member = await getCurrentMember();
+
+  if (!member?.thanh_vien) {
+    redirect("/thanh-vien/dang-nhap");
+  }
+
+  const cards = await getMemberActivatedCards();
+
+  const totalCards = cards.length;
+
+  const totalBenefits = cards.reduce(
+    (total, card) => total + card.so_luong_quyen_loi,
+    0,
+  );
+
+  const totalRemaining = cards.reduce(
+    (total, card) => total + card.so_luong_san_pham_con_lai,
+    0,
+  );
+
+  const displayName = member.ho_ten?.trim() || "Thành viên";
+
   return (
     <div className="space-y-8">
       {/* Welcome */}
-      <section className="relative overflow-hidden rounded-2xl bg-gradient-to-r from-[#D7407A] to-[#EE78A5] p-6 text-white sm:p-8">
-        <div className="relative z-10 flex flex-col gap-5 sm:flex-row sm:items-start sm:justify-between">
-          <div className="max-w-xl">
-            <p className="text-sm font-medium text-pink-100">
-              KHU VỰC THÀNH VIÊN ZMOMS
+      <section className="relative overflow-hidden rounded-2xl bg-gradient-to-r from-[#D7407A] to-[#EE78A5] p-6 text-white shadow-sm sm:p-8">
+        <div className="relative z-10 flex flex-col gap-6 sm:flex-row sm:items-start sm:justify-between">
+          <div className="max-w-2xl">
+            <p className="text-xs font-bold tracking-wider text-pink-100">
+              CỘNG ĐỒNG BẦU
             </p>
 
-            <h2 className="mt-3 text-2xl font-extrabold sm:text-3xl">
-              Chào mừng bạn đến với Ưu Đãi Mẹ Bé!
-            </h2>
+            <h1 className="mt-3 text-2xl font-extrabold sm:text-3xl">
+              Xin chào, {displayName}!
+            </h1>
 
             <p className="mt-3 text-sm leading-6 text-pink-50 sm:text-base">
-              Khám phá các đặc quyền, nhận quà tặng và đồng hành cùng ZMoms trên
-              hành trình chăm sóc mẹ và bé.
+              Chào mừng bạn đến với khu vực thành viên Ưu Đãi Mẹ Bé. Khám phá
+              quyền lợi, quản lý thẻ thành viên và theo dõi hành trình nhận quà
+              dành cho mẹ và bé.
             </p>
 
             <Link
@@ -99,7 +142,6 @@ export default function MemberDashboardPage() {
             </Link>
           </div>
 
-          {/* Logout */}
           <form
             action="/api/thanh-vien/xac-thuc/dang-xuat"
             method="POST"
@@ -107,7 +149,7 @@ export default function MemberDashboardPage() {
           >
             <button
               type="submit"
-              className="inline-flex items-center justify-center gap-2 rounded-full border border-white/40 bg-white/15 px-4 py-2.5 text-sm font-semibold text-white shadow-sm backdrop-blur-sm transition hover:border-white hover:bg-white hover:text-[#D7407A] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white focus-visible:ring-offset-2 focus-visible:ring-offset-[#D7407A]"
+              className="inline-flex items-center justify-center gap-2 rounded-full border border-white/40 bg-white/15 px-4 py-2.5 text-sm font-semibold text-white shadow-sm backdrop-blur-sm transition hover:border-white hover:bg-white hover:text-[#D7407A] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white"
             >
               <svg
                 xmlns="http://www.w3.org/2000/svg"
@@ -138,60 +180,52 @@ export default function MemberDashboardPage() {
       {/* Statistics */}
       <section>
         <div className="mb-4">
-          <h2 className="text-lg font-extrabold text-[#49343D]">
+          <h2 className="text-lg font-extrabold text-[#20212A]">
             Tổng quan quyền lợi
           </h2>
 
-          <p className="mt-1 text-sm text-[#9A7D89]">
-            Theo dõi các quyền lợi thành viên của bạn.
+          <p className="mt-1 text-sm text-[#9294A0]">
+            Thống kê thẻ và quyền lợi hiện có trong tài khoản của bạn.
           </p>
         </div>
 
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
-          {MEMBER_STATS.map((item) => (
-            <Link
-              key={item.label}
-              href={item.href}
-              className="group rounded-2xl border border-pink-100 bg-white p-5 transition hover:-translate-y-1 hover:border-pink-200 hover:shadow-lg hover:shadow-pink-100/50"
-            >
-              <div className="flex items-center justify-between">
-                <span className="text-sm font-medium text-[#927985]">
-                  {item.label}
-                </span>
+          <SummaryCard
+            label="Thẻ thành viên"
+            value={totalCards}
+            description="Thẻ đã được kích hoạt"
+            icon="▤"
+            href="/thanh-vien/the-thanh-vien"
+          />
 
-                <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-[#FFF0F5] text-xl text-[#D7407A]">
-                  {item.icon}
-                </span>
-              </div>
+          <SummaryCard
+            label="Quyền lợi"
+            value={totalBenefits}
+            description="Sản phẩm thuộc các thẻ"
+            icon="♡"
+            href="/thanh-vien/the-thanh-vien"
+          />
 
-              <p className="mt-4 text-3xl font-extrabold text-[#49343D]">
-                {item.value}
-              </p>
-
-              <div className="mt-2 flex items-center justify-between">
-                <span className="text-xs text-[#A58B97]">
-                  {item.description}
-                </span>
-
-                <span className="text-sm text-[#D7407A] transition group-hover:translate-x-1">
-                  →
-                </span>
-              </div>
-            </Link>
-          ))}
+          <SummaryCard
+            label="Sản phẩm còn lại"
+            value={totalRemaining}
+            description="Số lượng chưa sử dụng"
+            icon="♧"
+            href="/thanh-vien/the-thanh-vien"
+          />
         </div>
       </section>
 
-      {/* Membership cards */}
+      {/* Activated cards */}
       <section>
         <div className="mb-4 flex items-center justify-between gap-3">
           <div>
-            <h2 className="text-lg font-extrabold text-[#49343D]">
+            <h2 className="text-lg font-extrabold text-[#20212A]">
               Thẻ thành viên của tôi
             </h2>
 
-            <p className="mt-1 text-sm text-[#9A7D89]">
-              Các thẻ đã được kích hoạt.
+            <p className="mt-1 text-sm text-[#9294A0]">
+              Các thẻ đã được kích hoạt trong tài khoản.
             </p>
           </div>
 
@@ -203,70 +237,112 @@ export default function MemberDashboardPage() {
           </Link>
         </div>
 
-        <div className="grid grid-cols-1 gap-4 xl:grid-cols-2">
-          {ACTIVATED_CARDS.map((card) => (
+        {cards.length === 0 ? (
+          <div className="rounded-2xl border border-dashed border-pink-200 bg-[#FFF9FB] px-5 py-12 text-center">
+            <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-[#FFF0F5] text-2xl text-[#D7407A]">
+              ♡
+            </div>
+
+            <h3 className="mt-4 font-bold text-[#49343D]">
+              Bạn chưa có thẻ thành viên
+            </h3>
+
+            <p className="mx-auto mt-2 max-w-md text-sm leading-6 text-[#9294A0]">
+              Thẻ sẽ xuất hiện tại đây sau khi được nhân viên kích hoạt thành
+              công.
+            </p>
+
             <Link
-              key={card.id}
-              href={`/thanh-vien/the-thanh-vien/${card.id}`}
-              className="group overflow-hidden rounded-2xl border border-pink-100 bg-white p-3 transition hover:shadow-lg hover:shadow-pink-100/50"
+              href="/mau-the-thanh-vien"
+              className="mt-5 inline-flex items-center justify-center rounded-xl bg-[#D7407A] px-5 py-3 text-sm font-bold text-white transition hover:bg-[#C33169]"
             >
-              <div
-                className={`relative overflow-hidden rounded-xl bg-gradient-to-br ${card.color} p-5 text-white`}
+              Tìm hiểu về thẻ
+            </Link>
+          </div>
+        ) : (
+          <div className="grid grid-cols-1 gap-4 xl:grid-cols-2">
+            {cards.slice(0, 4).map((card) => (
+              <Link
+                key={card.id}
+                href={`/thanh-vien/the-thanh-vien/${card.id}`}
+                className="group overflow-hidden rounded-2xl border border-[#E7E7EC] bg-white p-3 shadow-sm transition hover:-translate-y-1 hover:border-pink-200 hover:shadow-lg hover:shadow-pink-100/50"
               >
-                <div className="absolute -right-8 -top-10 h-36 w-36 rounded-full border-[20px] border-white/10" />
+                <div className="relative min-h-[190px] overflow-hidden rounded-xl bg-gradient-to-br from-[#E94F91] to-[#C92D70]">
+                  {card.anh_bia || card.anh_the ? (
+                    <img
+                      src={card.anh_bia || card.anh_the || ""}
+                      alt={card.ten_the}
+                      className="absolute inset-0 h-full w-full object-cover"
+                    />
+                  ) : (
+                    <>
+                      <div className="pointer-events-none absolute -right-8 -top-10 h-36 w-36 rounded-full border-[20px] border-white/10" />
+                      <div className="pointer-events-none absolute -bottom-16 -left-8 h-36 w-36 rounded-full bg-white/10" />
+                    </>
+                  )}
 
-                <div className="relative z-10">
-                  <div className="flex items-center justify-between">
-                    <span className="text-xs font-semibold tracking-widest text-white/80">
-                      ZMOMS MEMBERSHIP
-                    </span>
+                  <div className="absolute inset-0 bg-gradient-to-t from-black/45 via-black/5 to-black/10" />
 
-                    <span className="text-xl">♡</span>
-                  </div>
+                  <div className="relative z-10 flex min-h-[190px] flex-col justify-between p-5 text-white">
+                    <div className="flex items-start justify-between gap-3">
+                      <div>
+                        <p className="text-xs font-bold tracking-[0.2em] text-white/90">
+                          CỘNG ĐỒNG BẦU
+                        </p>
 
-                  <h3 className="mt-8 text-lg font-extrabold">{card.name}</h3>
+                        <p className="mt-1 text-[10px] text-white/75">
+                          ĐẶC QUYỀN DÀNH RIÊNG CHO MẸ VÀ BÉ
+                        </p>
+                      </div>
 
-                  <p className="mt-2 text-xs tracking-wider text-white/80">
-                    {card.code}
-                  </p>
-
-                  <div className="mt-6 flex items-end justify-between">
-                    <div>
-                      <p className="text-[10px] text-white/70">HIỆU LỰC ĐẾN</p>
-
-                      <p className="mt-1 text-sm font-bold">{card.expiry}</p>
+                      <span className="text-2xl">♡</span>
                     </div>
 
-                    <span className="rounded-full bg-white/20 px-3 py-1.5 text-[10px] font-bold">
-                      {card.status}
-                    </span>
+                    <div>
+                      <h3 className="text-lg font-extrabold">{card.ten_the}</h3>
+
+                      <p className="mt-2 text-xs text-white/85">
+                        Kích hoạt ngày {formatDate(card.ngay_kich_hoat)}
+                      </p>
+                    </div>
+
+                    <div className="flex items-center justify-between gap-3">
+                      <span className="rounded-full border border-white/30 bg-white/15 px-3 py-1.5 text-[10px] font-bold">
+                        ✓ Đã kích hoạt
+                      </span>
+
+                      <span className="text-xs font-semibold text-white">
+                        {formatNumber(card.so_luong_san_pham_con_lai)} sản phẩm
+                        còn lại
+                      </span>
+                    </div>
                   </div>
                 </div>
-              </div>
 
-              <div className="flex items-center justify-between px-2 py-3">
-                <span className="text-xs text-[#9A7D89]">
-                  Mã thẻ: {card.code}
-                </span>
+                <div className="flex items-center justify-between gap-3 px-2 py-3">
+                  <span className="text-xs text-[#9294A0]">
+                    {formatNumber(card.so_luong_quyen_loi)} quyền lợi
+                  </span>
 
-                <span className="text-sm font-semibold text-[#D7407A] group-hover:translate-x-1">
-                  Chi tiết →
-                </span>
-              </div>
-            </Link>
-          ))}
-        </div>
+                  <span className="text-sm font-semibold text-[#D7407A] transition group-hover:translate-x-1">
+                    Chi tiết →
+                  </span>
+                </div>
+              </Link>
+            ))}
+          </div>
+        )}
       </section>
 
       {/* Quick links */}
       <section>
         <div className="mb-4">
-          <h2 className="text-lg font-extrabold text-[#49343D]">
+          <h2 className="text-lg font-extrabold text-[#20212A]">
             Truy cập nhanh
           </h2>
 
-          <p className="mt-1 text-sm text-[#9A7D89]">
-            Các chức năng dành cho thành viên.
+          <p className="mt-1 text-sm text-[#9294A0]">
+            Các chức năng dành cho tài khoản thành viên.
           </p>
         </div>
 
@@ -275,18 +351,18 @@ export default function MemberDashboardPage() {
             <Link
               key={item.href}
               href={item.href}
-              className="group flex items-center gap-4 rounded-2xl border border-pink-100 bg-white p-4 transition hover:border-pink-200 hover:bg-[#FFFAFC]"
+              className="group flex items-center gap-4 rounded-2xl border border-[#F2E4EA] bg-white p-4 transition hover:border-pink-200 hover:bg-[#FFFAFC]"
             >
               <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-[#FFF0F5] text-2xl text-[#D7407A]">
                 {item.icon}
               </span>
 
               <span className="min-w-0 flex-1">
-                <span className="block font-bold text-[#49343D]">
+                <span className="block font-bold text-[#20212A]">
                   {item.title}
                 </span>
 
-                <span className="mt-1 block text-xs text-[#9A7D89]">
+                <span className="mt-1 block text-xs text-[#9294A0]">
                   {item.description}
                 </span>
               </span>

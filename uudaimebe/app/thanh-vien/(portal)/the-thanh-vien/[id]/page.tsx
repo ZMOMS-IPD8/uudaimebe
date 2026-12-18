@@ -1,8 +1,19 @@
-export default function ChiTietTheThanhVienPage() {
-  return (
-    <main className="p-6">
-      <h1 className="text-2xl font-bold">Thẻ thành viên</h1>
-      <p className="mt-2 text-gray-500">Trang đang được cập nhật.</p>
-    </main>
-  );
+import MemberCardDetailClient from "./components/MemberCardDetailClient";
+
+type PageProps = {
+  params: Promise<{
+    id: string;
+  }>;
+};
+
+export const instant = false;
+
+export const metadata = {
+  title: "Chi tiết thẻ thành viên | Ưu Đãi Mẹ Bé",
+};
+
+export default async function MembershipCardDetailPage({ params }: PageProps) {
+  const { id } = await params;
+
+  return <MemberCardDetailClient cardId={id} />;
 }

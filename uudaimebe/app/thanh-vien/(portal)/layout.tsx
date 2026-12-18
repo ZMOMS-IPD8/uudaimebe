@@ -4,8 +4,7 @@ import { Suspense } from "react";
 import { redirect } from "next/navigation";
 
 import { HomeHeader, HomeFooter } from "@/components/shared/HomeHeaderFooter";
-
-import { getCurrentAccount } from "@/lib/auth/session";
+import { getCurrentMember } from "@/server/thanh-vien/auth";
 
 const MEMBER_NAVIGATION = [
   {
@@ -61,13 +60,13 @@ function MemberLayoutFallback() {
 }
 
 async function MemberLayoutContent({ children }: MemberLayoutProps) {
-  const account = await getCurrentAccount();
+  const member = await getCurrentMember();
 
-  if (!account || account.vai_tro !== "member") {
+  if (!member?.thanh_vien) {
     redirect("/thanh-vien/dang-nhap");
   }
 
-  const memberName = account.ho_ten || "Thành viên";
+  const memberName = member.ho_ten || "Thành viên";
   const memberInitial = memberName.trim().charAt(0).toUpperCase() || "T";
 
   return (
@@ -104,7 +103,7 @@ async function MemberLayoutContent({ children }: MemberLayoutProps) {
                   </p>
 
                   <p className="mt-1 text-xs font-medium text-[#D7407A]">
-                    Thành viên ZMoms
+                    Thành viên Cộng Đồng Bầu
                   </p>
                 </div>
               </div>
