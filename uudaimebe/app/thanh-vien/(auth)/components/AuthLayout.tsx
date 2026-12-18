@@ -17,7 +17,7 @@ export default function AuthLayout({ children }: AuthLayoutProps) {
           {/* Banner bên trái */}
           <div className="relative hidden min-h-[660px] items-center justify-center overflow-hidden bg-white lg:flex">
             <Image
-              src="/regis-banner.png"
+              src="/login-banner.png"
               alt="Mẹ bầu - Ưu đãi dành cho mẹ và bé"
               fill
               priority

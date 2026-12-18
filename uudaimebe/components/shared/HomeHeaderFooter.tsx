@@ -28,9 +28,9 @@ async function HomeHeaderContent() {
 
   return (
     <header className="sticky top-0 z-50 border-b border-pink-100/80 bg-white/95 backdrop-blur-xl">
-      <div className="container-app flex min-h-[72px] items-center justify-between gap-4">
-        <Link href="/" className="flex min-w-0 shrink-0 items-center gap-2.5">
-          <div className="relative h-11 w-11 shrink-0 overflow-hidden rounded-xl">
+      <div className="container-app flex min-h-[72px] items-center justify-between gap-3">
+        <Link href="/" className="flex min-w-0 shrink-0 items-center gap-2">
+          <div className="relative h-10 w-10 shrink-0 overflow-hidden rounded-xl sm:h-11 sm:w-11">
             <Image
               src="/logo-cdb.png"
               alt="Logo Cộng Đồng Bầu"
@@ -41,16 +41,16 @@ async function HomeHeaderContent() {
           </div>
 
           <div className="min-w-0 leading-tight">
-            <p className="whitespace-nowrap text-base font-extrabold tracking-tight text-[#D7407A] sm:text-lg">
+            <p className="whitespace-nowrap text-sm font-extrabold tracking-tight text-[#D7407A] sm:text-base xl:text-lg">
               ƯU ĐÃI MẸ BÉ
             </p>
-            <p className="mt-1 whitespace-nowrap text-[10px] text-gray-500 sm:text-[11px]">
+            <p className="mt-1 hidden whitespace-nowrap text-[10px] text-gray-500 sm:block sm:text-[11px]">
               Đặc quyền dành riêng cho mẹ và bé
             </p>
           </div>
         </Link>
 
-        <nav className="hidden min-w-0 flex-1 items-center justify-center gap-3 text-[13px] font-semibold text-gray-600 2xl:flex 2xl:gap-5">
+        <nav className="hidden min-w-0 flex-1 items-center justify-center gap-2 text-xs font-semibold text-gray-600 lg:flex xl:gap-3 2xl:gap-5 2xl:text-[13px]">
           {navigationLinks.map((item) => (
             <Link
               key={item.href}
@@ -62,17 +62,17 @@ async function HomeHeaderContent() {
           ))}
         </nav>
 
-        <div className="hidden shrink-0 items-center gap-2 xl:flex">
+        <div className="hidden shrink-0 items-center gap-1 lg:flex xl:gap-2">
           {isLoggedIn ? (
             <Link
               href={MEMBER_DASHBOARD_PATH}
-              className="flex max-w-[200px] items-center gap-2 rounded-full border border-pink-100 px-3 py-2 transition hover:bg-pink-50"
+              className="flex max-w-[160px] items-center gap-2 rounded-full border border-pink-100 px-2 py-2 transition hover:bg-pink-50 xl:max-w-[200px] xl:px-3"
             >
-              <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-pink-100 text-sm font-bold text-[#D7407A]">
+              <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-pink-100 text-sm font-bold text-[#D7407A] xl:h-9 xl:w-9">
                 {memberInitial}
               </span>
 
-              <span className="max-w-[130px] truncate text-sm font-semibold text-[#D7407A]">
+              <span className="max-w-[110px] truncate text-xs font-semibold text-[#D7407A] xl:max-w-[130px] xl:text-sm">
                 {memberName}
               </span>
             </Link>
@@ -80,14 +80,14 @@ async function HomeHeaderContent() {
             <>
               <Link
                 href={MEMBER_LOGIN_PATH}
-                className="whitespace-nowrap rounded-full px-3 py-2.5 text-sm font-semibold text-[#D7407A] transition hover:bg-pink-50"
+                className="whitespace-nowrap rounded-full px-2 py-2.5 text-xs font-semibold text-[#D7407A] transition hover:bg-pink-50 xl:px-3 xl:text-sm"
               >
                 Đăng nhập
               </Link>
 
               <Link
                 href={MEMBER_REGISTER_PATH}
-                className="whitespace-nowrap rounded-full bg-[#D7407A] px-4 py-2.5 text-sm font-semibold text-white shadow-md shadow-pink-200 transition hover:bg-[#C33169]"
+                className="whitespace-nowrap rounded-full bg-[#D7407A] px-3 py-2.5 text-xs font-semibold text-white shadow-md shadow-pink-200 transition hover:bg-[#C33169] xl:px-4 xl:text-sm"
               >
                 Tham gia ngay
               </Link>
@@ -95,12 +95,12 @@ async function HomeHeaderContent() {
           )}
         </div>
 
-        <details className="relative shrink-0 sm:hidden">
+        <details className="relative ml-auto shrink-0 lg:hidden">
           <summary className="flex h-10 w-10 cursor-pointer list-none items-center justify-center rounded-xl border border-pink-100 text-[#D7407A]">
             <span className="text-xl">☰</span>
           </summary>
 
-          <div className="absolute right-0 top-12 z-50 max-h-[80vh] w-72 overflow-y-auto rounded-2xl border border-pink-100 bg-white p-3 shadow-xl">
+          <div className="absolute right-0 top-12 z-50 max-h-[80vh] w-[min(320px,calc(100vw-32px))] overflow-y-auto rounded-2xl border border-pink-100 bg-white p-3 shadow-xl">
             <nav className="flex flex-col text-sm font-medium">
               {navigationLinks.map((item) => (
                 <Link
