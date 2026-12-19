@@ -16,12 +16,26 @@ export const metadata: Metadata = {
   },
   description:
     "Ưu Đãi Mẹ Bé - Nền tảng kết nối mẹ và bé với những đặc quyền, quà tặng, ưu đãi và chương trình dành riêng cho cộng đồng.",
-  icons: {
-    icon: "/logo-cdb.png",
-    shortcut: "/logo-cdb.png",
-    apple: "/logo-cdb.png",
-  },
+
   applicationName: "Ưu Đãi Mẹ Bé",
+
+  icons: {
+    icon: [
+      {
+        url: "/logo-cdb.png",
+        type: "image/png",
+        sizes: "any",
+      },
+    ],
+    shortcut: "/logo-cdb.png",
+    apple: [
+      {
+        url: "/logo-cdb.png",
+        type: "image/png",
+      },
+    ],
+  },
+
   openGraph: {
     title: "Ưu Đãi Mẹ Bé",
     description:
@@ -29,6 +43,11 @@ export const metadata: Metadata = {
     siteName: "Ưu Đãi Mẹ Bé",
     locale: "vi_VN",
     type: "website",
+  },
+
+  robots: {
+    index: true,
+    follow: true,
   },
 };
 
