@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { Suspense } from "react";
 import { redirect } from "next/navigation";
 
 import { getCurrentMember } from "@/server/thanh-vien/auth";
@@ -49,7 +50,7 @@ function SummaryCard({
       </div>
 
       <p className="mt-4 text-3xl font-extrabold text-[#20212A]">
-        {formatNumber(value).padStart(2, "0")}
+        {formatNumber(value)}
       </p>
 
       <div className="mt-2 flex items-center justify-between gap-2">
@@ -66,13 +67,13 @@ function SummaryCard({
 const QUICK_LINKS = [
   {
     title: "Thông tin cá nhân",
-    description: "Xem thông tin hồ sơ thành viên",
+    description: "Xem và cập nhật thông tin hồ sơ thành viên",
     icon: "♙",
     href: "/thanh-vien/thong-tin-ca-nhan",
   },
   {
     title: "Thẻ thành viên",
-    description: "Xem thẻ và quyền lợi được hưởng",
+    description: "Xem các thẻ đã được kích hoạt và quyền lợi",
     icon: "▤",
     href: "/thanh-vien/the-thanh-vien",
   },
@@ -90,7 +91,30 @@ const QUICK_LINKS = [
   },
 ];
 
-export default async function MemberDashboardPage() {
+function DashboardFallback() {
+  return (
+    <div className="space-y-8 animate-pulse">
+      <div className="h-56 rounded-2xl bg-pink-100" />
+
+      <section className="space-y-4">
+        <div className="h-6 w-48 rounded bg-gray-200" />
+
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
+          {[1, 2, 3].map((item) => (
+            <div
+              key={item}
+              className="h-36 rounded-2xl border border-pink-100 bg-white"
+            />
+          ))}
+        </div>
+      </section>
+
+      <div className="h-48 rounded-2xl bg-gray-100" />
+    </div>
+  );
+}
+
+async function MemberDashboardContent() {
   const member = await getCurrentMember();
 
   if (!member?.thanh_vien) {
@@ -102,12 +126,12 @@ export default async function MemberDashboardPage() {
   const totalCards = cards.length;
 
   const totalBenefits = cards.reduce(
-    (total, card) => total + card.so_luong_quyen_loi,
+    (total, card) => total + Number(card.so_luong_quyen_loi || 0),
     0,
   );
 
   const totalRemaining = cards.reduce(
-    (total, card) => total + card.so_luong_san_pham_con_lai,
+    (total, card) => total + Number(card.so_luong_san_pham_con_lai || 0),
     0,
   );
 
@@ -115,7 +139,6 @@ export default async function MemberDashboardPage() {
 
   return (
     <div className="space-y-8">
-      {/* Welcome */}
       <section className="relative overflow-hidden rounded-2xl bg-gradient-to-r from-[#D7407A] to-[#EE78A5] p-6 text-white shadow-sm sm:p-8">
         <div className="relative z-10 flex flex-col gap-6 sm:flex-row sm:items-start sm:justify-between">
           <div className="max-w-2xl">
@@ -128,16 +151,16 @@ export default async function MemberDashboardPage() {
             </h1>
 
             <p className="mt-3 text-sm leading-6 text-pink-50 sm:text-base">
-              Chào mừng bạn đến với khu vực thành viên Ưu Đãi Mẹ Bé. Khám phá
-              quyền lợi, quản lý thẻ thành viên và theo dõi hành trình nhận quà
-              dành cho mẹ và bé.
+              Chào mừng bạn đến với không gian thành viên Cộng Đồng Bầu. Tại
+              đây, bạn có thể quản lý thông tin cá nhân, xem thẻ thành viên đã
+              được kích hoạt và theo dõi các quyền lợi dành cho mẹ và bé.
             </p>
 
             <Link
               href="/thanh-vien/the-thanh-vien"
               className="mt-6 inline-flex items-center gap-2 rounded-full bg-white px-5 py-3 text-sm font-bold text-[#D7407A] transition hover:bg-pink-50"
             >
-              Khám phá quyền lợi
+              Xem thẻ thành viên
               <span>→</span>
             </Link>
           </div>
@@ -177,7 +200,6 @@ export default async function MemberDashboardPage() {
         <div className="pointer-events-none absolute -bottom-24 right-28 h-48 w-48 rounded-full bg-white/10" />
       </section>
 
-      {/* Statistics */}
       <section>
         <div className="mb-4">
           <h2 className="text-lg font-extrabold text-[#20212A]">
@@ -185,7 +207,7 @@ export default async function MemberDashboardPage() {
           </h2>
 
           <p className="mt-1 text-sm text-[#9294A0]">
-            Thống kê thẻ và quyền lợi hiện có trong tài khoản của bạn.
+            Thống kê các thẻ đã kích hoạt và quyền lợi hiện có của bạn.
           </p>
         </div>
 
@@ -199,9 +221,9 @@ export default async function MemberDashboardPage() {
           />
 
           <SummaryCard
-            label="Quyền lợi"
+            label="Tổng quyền lợi"
             value={totalBenefits}
-            description="Sản phẩm thuộc các thẻ"
+            description="Tổng quyền lợi trên các thẻ"
             icon="♡"
             href="/thanh-vien/the-thanh-vien"
           />
@@ -209,14 +231,13 @@ export default async function MemberDashboardPage() {
           <SummaryCard
             label="Sản phẩm còn lại"
             value={totalRemaining}
-            description="Số lượng chưa sử dụng"
+            description="Số lượng sản phẩm chưa sử dụng"
             icon="♧"
             href="/thanh-vien/the-thanh-vien"
           />
         </div>
       </section>
 
-      {/* Activated cards */}
       <section>
         <div className="mb-4 flex items-center justify-between gap-3">
           <div>
@@ -225,7 +246,7 @@ export default async function MemberDashboardPage() {
             </h2>
 
             <p className="mt-1 text-sm text-[#9294A0]">
-              Các thẻ đã được kích hoạt trong tài khoản.
+              Các thẻ đã được nhân viên kích hoạt cho tài khoản của bạn.
             </p>
           </div>
 
@@ -248,8 +269,9 @@ export default async function MemberDashboardPage() {
             </h3>
 
             <p className="mx-auto mt-2 max-w-md text-sm leading-6 text-[#9294A0]">
-              Thẻ sẽ xuất hiện tại đây sau khi được nhân viên kích hoạt thành
-              công.
+              Thẻ thành viên sẽ được hiển thị tại đây sau khi nhân viên hoàn tất
+              kích hoạt. Bạn có thể tìm hiểu các mẫu thẻ và quyền lợi dành cho
+              mẹ và bé.
             </p>
 
             <Link
@@ -306,14 +328,16 @@ export default async function MemberDashboardPage() {
                       </p>
                     </div>
 
-                    <div className="flex items-center justify-between gap-3">
+                    <div className="flex flex-wrap items-center justify-between gap-3">
                       <span className="rounded-full border border-white/30 bg-white/15 px-3 py-1.5 text-[10px] font-bold">
                         ✓ Đã kích hoạt
                       </span>
 
                       <span className="text-xs font-semibold text-white">
-                        {formatNumber(card.so_luong_san_pham_con_lai)} sản phẩm
-                        còn lại
+                        {formatNumber(
+                          Number(card.so_luong_san_pham_con_lai || 0),
+                        )}{" "}
+                        sản phẩm còn lại
                       </span>
                     </div>
                   </div>
@@ -321,7 +345,8 @@ export default async function MemberDashboardPage() {
 
                 <div className="flex items-center justify-between gap-3 px-2 py-3">
                   <span className="text-xs text-[#9294A0]">
-                    {formatNumber(card.so_luong_quyen_loi)} quyền lợi
+                    {formatNumber(Number(card.so_luong_quyen_loi || 0))} quyền
+                    lợi
                   </span>
 
                   <span className="text-sm font-semibold text-[#D7407A] transition group-hover:translate-x-1">
@@ -334,7 +359,6 @@ export default async function MemberDashboardPage() {
         )}
       </section>
 
-      {/* Quick links */}
       <section>
         <div className="mb-4">
           <h2 className="text-lg font-extrabold text-[#20212A]">
@@ -375,5 +399,13 @@ export default async function MemberDashboardPage() {
         </div>
       </section>
     </div>
+  );
+}
+
+export default function MemberDashboardPage() {
+  return (
+    <Suspense fallback={<DashboardFallback />}>
+      <MemberDashboardContent />
+    </Suspense>
   );
 }

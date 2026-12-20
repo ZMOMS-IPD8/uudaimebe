@@ -59,11 +59,11 @@ export default function RegisterFields({
     <div>
       <div className="mb-6">
         <span className="mb-2 inline-flex rounded-full bg-[#fff0f5] px-3 py-1 text-xs font-bold text-[#d52e73]">
-          ZMOMS MEMBER
+          THÀNH VIÊN CỘNG ĐỒNG BẦU
         </span>
 
         <h1 className="text-2xl font-extrabold text-[#a91f55] sm:text-3xl">
-          Đăng ký thành viên
+          Đăng ký thành viên Cộng Đồng Bầu
         </h1>
 
         <p className="mt-2 text-sm leading-6 text-[#8b707c]">
