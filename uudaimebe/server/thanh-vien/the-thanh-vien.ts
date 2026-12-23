@@ -7,7 +7,6 @@ export type MemberCardBenefit = {
   id: string;
   san_pham_id: string | null;
   ten_san_pham: string;
-  ma_san_pham: string | null;
   anh_san_pham: string | null;
   thuong_hieu: string | null;
   don_vi_tinh: string | null;
@@ -30,6 +29,10 @@ export type MemberActivatedCard = {
   anh_minh_chung_kich_hoat: string | null;
   so_luong_quyen_loi: number;
   so_luong_san_pham_con_lai: number;
+
+  // Thông tin kiểm soát đặt hàng
+  co_don_hang: boolean;
+  trang_thai_don_hang: string | null;
 };
 
 export type MemberActivatedCardDetail = MemberActivatedCard & {
@@ -48,6 +51,8 @@ type CardRow = {
   trang_thai: string;
   anh_minh_chung_kich_hoat: string | null;
   ghi_chu: string | null;
+  co_don_hang: boolean;
+  trang_thai_don_hang: string | null;
 };
 
 type BenefitRow = {
@@ -55,7 +60,6 @@ type BenefitRow = {
   the_thanh_vien_id: string;
   san_pham_id: string | null;
   ten_san_pham: string;
-  ma_san_pham: string | null;
   anh_san_pham: string | null;
   thuong_hieu: string | null;
   don_vi_tinh: string | null;
@@ -77,7 +81,6 @@ function mapBenefit(row: BenefitRow): MemberCardBenefit {
     id: row.id,
     san_pham_id: row.san_pham_id,
     ten_san_pham: row.ten_san_pham,
-    ma_san_pham: row.ma_san_pham,
     anh_san_pham: row.anh_san_pham,
     thuong_hieu: row.thuong_hieu,
     don_vi_tinh: row.don_vi_tinh,
@@ -99,32 +102,33 @@ async function getActivatedCardBenefits(
   }
 
   const result = await db.query(
-    `SELECT
-      ql.id,
-      ql.the_thanh_vien_id,
-      ql.san_pham_id,
-      ql.ten_san_pham_luu AS ten_san_pham,
-      ql.ma_san_pham_luu AS ma_san_pham,
-      COALESCE(
-        NULLIF(ql.anh_san_pham_luu, ''),
-        NULLIF(sp.anh_san_pham, '')
-      ) AS anh_san_pham,
-      sp.thuong_hieu,
-      sp.don_vi_tinh,
-      ql.so_luong,
-      ql.so_luong_da_dat,
-      ql.so_luong_da_giao,
-      GREATEST(
-        ql.so_luong - ql.so_luong_da_dat - ql.so_luong_da_giao,
-        0
-      ) AS so_luong_con_lai,
-      ql.trang_thai
-    FROM public.quyen_loi_the_thanh_vien ql
-    LEFT JOIN public.san_pham sp
-      ON sp.id = ql.san_pham_id
-    WHERE ql.the_thanh_vien_id = ANY($1::uuid[])
-      AND ql.trang_thai = TRUE
-    ORDER BY ql.ngay_tao ASC, ql.id ASC`,
+    `
+      SELECT
+        ql.id,
+        ql.the_thanh_vien_id,
+        ql.san_pham_id,
+        ql.ten_san_pham_luu AS ten_san_pham,
+        COALESCE(
+          NULLIF(ql.anh_san_pham_luu, ''),
+          NULLIF(sp.anh_san_pham, '')
+        ) AS anh_san_pham,
+        sp.thuong_hieu,
+        sp.don_vi_tinh,
+        ql.so_luong,
+        ql.so_luong_da_dat,
+        ql.so_luong_da_giao,
+        GREATEST(
+          ql.so_luong - ql.so_luong_da_dat - ql.so_luong_da_giao,
+          0
+        ) AS so_luong_con_lai,
+        ql.trang_thai
+      FROM public.quyen_loi_the_thanh_vien ql
+      LEFT JOIN public.san_pham sp
+        ON sp.id = ql.san_pham_id
+      WHERE ql.the_thanh_vien_id = ANY($1::uuid[])
+        AND ql.trang_thai = TRUE
+      ORDER BY ql.ngay_tao ASC, ql.id ASC
+    `,
     [cardIds],
   );
 
@@ -153,12 +157,14 @@ function mapCard(
     ngay_kich_hoat: row.ngay_kich_hoat,
     trang_thai: row.trang_thai,
     anh_minh_chung_kich_hoat: row.anh_minh_chung_kich_hoat,
-    ghi_chu: row.ghi_chu,
     so_luong_quyen_loi: benefits.length,
     so_luong_san_pham_con_lai: benefits.reduce(
       (total, benefit) => total + benefit.so_luong_con_lai,
       0,
     ),
+    co_don_hang: row.co_don_hang,
+    trang_thai_don_hang: row.trang_thai_don_hang,
+    ghi_chu: row.ghi_chu,
     quyen_loi: benefits,
   };
 }
@@ -177,7 +183,24 @@ const CARD_SELECT = `
     tt.ngay_kich_hoat,
     tt.trang_thai,
     tt.anh_minh_chung_kich_hoat,
-    tt.ghi_chu
+    tt.ghi_chu,
+
+    EXISTS (
+      SELECT 1
+      FROM public.don_giao_hang dh
+      WHERE dh.the_thanh_vien_id = tt.id
+        AND dh.trang_thai NOT IN ('da_huy', 'tu_choi')
+    ) AS co_don_hang,
+
+    (
+      SELECT dh.trang_thai
+      FROM public.don_giao_hang dh
+      WHERE dh.the_thanh_vien_id = tt.id
+        AND dh.trang_thai NOT IN ('da_huy', 'tu_choi')
+      ORDER BY dh.ngay_tao DESC, dh.id DESC
+      LIMIT 1
+    ) AS trang_thai_don_hang
+
   FROM public.the_thanh_vien tt
   INNER JOIN public.mau_the_thanh_vien mt
     ON mt.id = tt.mau_the_id
@@ -225,6 +248,8 @@ export async function getMemberActivatedCards(): Promise<
       anh_minh_chung_kich_hoat: detail.anh_minh_chung_kich_hoat,
       so_luong_quyen_loi: detail.so_luong_quyen_loi,
       so_luong_san_pham_con_lai: detail.so_luong_san_pham_con_lai,
+      co_don_hang: detail.co_don_hang,
+      trang_thai_don_hang: detail.trang_thai_don_hang,
     };
   });
 }

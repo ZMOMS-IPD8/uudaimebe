@@ -21,7 +21,6 @@ export interface MembershipTemplate {
 
 export interface TemplateProduct {
   id: string;
-  ma_san_pham: string;
   ten_san_pham: string;
   slug: string;
   mo_ta: string | null;
@@ -107,7 +106,7 @@ export async function getMembershipTemplates(
   const countResult = await db.query<{ total: string }>(
     `
       SELECT COUNT(*) AS total
-      FROM mau_the_thanh_vien
+      FROM public.mau_the_thanh_vien
       WHERE trang_thai = TRUE
     `,
   );
@@ -119,7 +118,7 @@ export async function getMembershipTemplates(
     `
       SELECT
         ${MEMBERSHIP_TEMPLATE_FIELDS}
-      FROM mau_the_thanh_vien
+      FROM public.mau_the_thanh_vien
       WHERE trang_thai = TRUE
       ORDER BY
         thu_tu_hien_thi ASC NULLS LAST,
@@ -157,7 +156,7 @@ export async function getMembershipTemplateBySlug(
     `
       SELECT
         ${MEMBERSHIP_TEMPLATE_FIELDS}
-      FROM mau_the_thanh_vien
+      FROM public.mau_the_thanh_vien
       WHERE slug = $1
         AND trang_thai = TRUE
       LIMIT 1
@@ -175,7 +174,6 @@ export async function getMembershipTemplateBySlug(
     `
       SELECT
         sp.id,
-        sp.ma_san_pham,
         sp.ten_san_pham,
         sp.slug,
         sp.mo_ta,
@@ -186,10 +184,11 @@ export async function getMembershipTemplateBySlug(
         sp.gia_niem_yet,
         spt.so_luong,
         spt.thu_tu_hien_thi
-      FROM san_pham_trong_mau_the spt
-      INNER JOIN san_pham sp
+      FROM public.san_pham_trong_mau_the spt
+      INNER JOIN public.san_pham sp
         ON sp.id = spt.san_pham_id
       WHERE spt.mau_the_id = $1
+        AND spt.trang_thai = TRUE
         AND sp.trang_thai = TRUE
       ORDER BY
         spt.thu_tu_hien_thi ASC NULLS LAST,

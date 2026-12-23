@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse, connection } from "next/server";
 
 import { searchMembers } from "@/server/nhan-vien/thanh-vien";
+import { getCurrentStaff } from "@/server/nhan-vien/auth";
 
 const NO_STORE_HEADERS = {
   "Cache-Control": "private, no-store, max-age=0",
@@ -21,9 +22,19 @@ function jsonError(message: string, status: number, code?: string) {
 }
 
 export async function GET(request: NextRequest) {
-  await connection();
-
   try {
+    await connection();
+
+    const staff = await getCurrentStaff();
+
+    if (!staff) {
+      return jsonError(
+        "Phiên đăng nhập không hợp lệ hoặc đã hết hạn.",
+        401,
+        "UNAUTHENTICATED",
+      );
+    }
+
     const params = request.nextUrl.searchParams;
 
     const tuKhoa = (params.get("tuKhoa") ?? "").trim();
@@ -77,10 +88,10 @@ export async function GET(request: NextRequest) {
       },
     );
   } catch (error) {
-    console.error("[STAFF_MEMBERS_GET_ERROR]", error);
-
     return jsonError(
-      "Không thể tải danh sách khách hàng. Vui lòng thử lại.",
+      error instanceof Error
+        ? error.message
+        : "Không thể tải danh sách khách hàng.",
       500,
       "INTERNAL_SERVER_ERROR",
     );

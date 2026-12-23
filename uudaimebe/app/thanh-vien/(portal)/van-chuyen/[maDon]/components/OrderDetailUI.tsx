@@ -346,11 +346,6 @@ export default function OrderDetailUI({ order }: Props) {
                     <p className="text-sm font-semibold leading-6 text-[#20212a]">
                       {item.ten_san_pham}
                     </p>
-                    {item.ma_san_pham && (
-                      <p className="mt-1 text-xs text-[#9294a0]">
-                        Mã sản phẩm: {item.ma_san_pham}
-                      </p>
-                    )}
                     <p className="mt-1 text-xs text-[#656775]">
                       Số lượng: {item.so_luong}
                     </p>

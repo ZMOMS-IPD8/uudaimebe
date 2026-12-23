@@ -4,19 +4,21 @@ type Props = {
   totalRemaining: number;
 };
 
+type SummaryItemProps = {
+  label: string;
+  value: number;
+  description: string;
+  className: string;
+  valueClassName: string;
+};
+
 function SummaryItem({
   label,
   value,
   description,
   className,
   valueClassName,
-}: {
-  label: string;
-  value: number;
-  description: string;
-  className: string;
-  valueClassName: string;
-}) {
+}: SummaryItemProps) {
   return (
     <div className={`rounded-2xl border p-5 ${className}`}>
       <p className="text-sm">{label}</p>
@@ -56,7 +58,7 @@ export default function MemberCardSummary({
       <SummaryItem
         label="Sản phẩm còn lại"
         value={totalRemaining}
-        description="Số lượng quyền lợi chưa sử dụng"
+        description="Số lượng quyền lợi chưa được sử dụng"
         className="border-green-100 bg-green-50/70 text-[#668B73]"
         valueClassName="text-[#15966A]"
       />

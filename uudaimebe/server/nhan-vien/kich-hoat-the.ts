@@ -572,7 +572,6 @@ export async function activateMemberCard(
           the_thanh_vien_id,
           san_pham_id,
           ten_san_pham_luu,
-          ma_san_pham_luu,
           anh_san_pham_luu,
           so_luong,
           trang_thai
@@ -581,7 +580,6 @@ export async function activateMemberCard(
           $1,
           sp.id,
           sp.ten_san_pham,
-          sp.ma_san_pham,
           sp.anh_san_pham,
           spmt.so_luong,
           TRUE
@@ -796,7 +794,6 @@ export async function initializeCardEntitlements(
           the_thanh_vien_id,
           san_pham_id,
           ten_san_pham_luu,
-          ma_san_pham_luu,
           anh_san_pham_luu,
           so_luong,
           trang_thai
@@ -805,7 +802,6 @@ export async function initializeCardEntitlements(
           $1,
           sp.id,
           sp.ten_san_pham,
-          sp.ma_san_pham,
           sp.anh_san_pham,
           spmt.so_luong,
           TRUE

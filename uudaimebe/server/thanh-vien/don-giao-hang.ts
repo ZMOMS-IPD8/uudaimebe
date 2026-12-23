@@ -1,6 +1,8 @@
 import "server-only";
 
 import { randomUUID } from "node:crypto";
+import type { PoolClient } from "pg";
+
 import { db } from "@/lib/db";
 import { getCurrentMember } from "@/server/thanh-vien/auth";
 
@@ -17,7 +19,6 @@ export type CreateMemberDeliveryOrderInput = {
 export type AvailableDeliveryProduct = {
   id: string;
   san_pham_id: string | null;
-  ma_san_pham: string | null;
   ten_san_pham: string;
   anh_san_pham: string | null;
   so_luong: number;
@@ -70,7 +71,6 @@ export type MemberDeliveryOrderDetail = MemberDeliveryOrderItem & {
     id: string;
     quyen_loi_the_thanh_vien_id: string;
     san_pham_id: string | null;
-    ma_san_pham: string | null;
     ten_san_pham: string;
     anh_san_pham: string | null;
     so_luong: number;
@@ -92,7 +92,6 @@ export class MemberDeliveryOrderError extends Error {
 type BenefitRow = {
   id: string;
   san_pham_id: string | null;
-  ma_san_pham: string | null;
   ten_san_pham: string;
   anh_san_pham: string | null;
   so_luong: number | string;
@@ -100,6 +99,12 @@ type BenefitRow = {
   so_luong_da_giao: number | string;
   don_vi_tinh: string | null;
   thuong_hieu: string | null;
+};
+
+type ExistingOrderRow = {
+  id: string;
+  ma_don_giao: string;
+  trang_thai: string;
 };
 
 function toNumber(value: number | string | null | undefined): number {
@@ -133,7 +138,6 @@ function mapAvailableProduct(row: BenefitRow): AvailableDeliveryProduct {
   return {
     id: row.id,
     san_pham_id: row.san_pham_id,
-    ma_san_pham: row.ma_san_pham,
     ten_san_pham: row.ten_san_pham,
     anh_san_pham: row.anh_san_pham,
     so_luong: soLuong,
@@ -143,6 +147,38 @@ function mapAvailableProduct(row: BenefitRow): AvailableDeliveryProduct {
     don_vi_tinh: row.don_vi_tinh,
     thuong_hieu: row.thuong_hieu,
   };
+}
+
+async function getExistingCardOrder(
+  cardId: string,
+  client?: PoolClient,
+): Promise<ExistingOrderRow | null> {
+  const queryable = client ?? db;
+
+  const result = await queryable.query(
+    `
+      SELECT
+        id,
+        ma_don_giao,
+        trang_thai
+      FROM public.don_giao_hang
+      WHERE the_thanh_vien_id = $1
+        AND trang_thai NOT IN ('da_huy', 'tu_choi')
+      ORDER BY ngay_tao DESC, id DESC
+      LIMIT 1
+    `,
+    [cardId],
+  );
+
+  return (result.rows[0] as ExistingOrderRow | undefined) ?? null;
+}
+
+function throwExistingOrderError(order: ExistingOrderRow): never {
+  throw new MemberDeliveryOrderError(
+    "ORDER_ALREADY_EXISTS",
+    `Thẻ này đã có đơn hàng ${order.ma_don_giao}. Bạn không thể tạo thêm đơn mới.`,
+    409,
+  );
 }
 
 export async function getAvailableDeliveryProducts(
@@ -185,14 +221,22 @@ export async function getAvailableDeliveryProducts(
     );
   }
 
+  const existingOrder = await getExistingCardOrder(cardId);
+
+  if (existingOrder) {
+    throwExistingOrderError(existingOrder);
+  }
+
   const result = await db.query(
     `
       SELECT
         ql.id,
         ql.san_pham_id,
-        ql.ma_san_pham_luu AS ma_san_pham,
         ql.ten_san_pham_luu AS ten_san_pham,
-        ql.anh_san_pham_luu AS anh_san_pham,
+        COALESCE(
+          NULLIF(ql.anh_san_pham_luu, ''),
+          NULLIF(sp.anh_san_pham, '')
+        ) AS anh_san_pham,
         ql.so_luong,
         ql.so_luong_da_dat,
         ql.so_luong_da_giao,
@@ -362,7 +406,6 @@ export async function getMemberDeliveryOrderDetail(
         id,
         quyen_loi_the_thanh_vien_id,
         san_pham_id,
-        ma_san_pham_luu AS ma_san_pham,
         ten_san_pham_luu AS ten_san_pham,
         anh_san_pham_luu AS anh_san_pham,
         so_luong
@@ -402,7 +445,6 @@ export async function getMemberDeliveryOrderDetail(
       id: item.id,
       quyen_loi_the_thanh_vien_id: item.quyen_loi_the_thanh_vien_id,
       san_pham_id: item.san_pham_id,
-      ma_san_pham: item.ma_san_pham,
       ten_san_pham: item.ten_san_pham,
       anh_san_pham: item.anh_san_pham,
       so_luong: toNumber(item.so_luong),
@@ -518,14 +560,22 @@ export async function createMemberDeliveryOrder(
       );
     }
 
+    const existingOrder = await getExistingCardOrder(cardId, client);
+
+    if (existingOrder) {
+      throwExistingOrderError(existingOrder);
+    }
+
     const benefitResult = await client.query(
       `
         SELECT
           ql.id,
           ql.san_pham_id,
-          ql.ma_san_pham_luu AS ma_san_pham,
           ql.ten_san_pham_luu AS ten_san_pham,
-          ql.anh_san_pham_luu AS anh_san_pham,
+          COALESCE(
+            NULLIF(ql.anh_san_pham_luu, ''),
+            NULLIF(sp.anh_san_pham, '')
+          ) AS anh_san_pham,
           ql.so_luong,
           ql.so_luong_da_dat,
           ql.so_luong_da_giao,
@@ -650,18 +700,16 @@ export async function createMemberDeliveryOrder(
             don_giao_hang_id,
             quyen_loi_the_thanh_vien_id,
             san_pham_id,
-            ma_san_pham_luu,
             ten_san_pham_luu,
             anh_san_pham_luu,
             so_luong
           )
-          VALUES ($1, $2, $3, $4, $5, $6, $7)
+          VALUES ($1, $2, $3, $4, $5, $6)
         `,
         [
           order.id,
           benefit.id,
           benefit.san_pham_id,
-          benefit.ma_san_pham,
           benefit.ten_san_pham,
           benefit.anh_san_pham,
           quantity,
@@ -698,7 +746,7 @@ export async function createMemberDeliveryOrder(
     ) {
       throw new MemberDeliveryOrderError(
         "ORDER_ALREADY_EXISTS",
-        "Thẻ này hiện đã có đơn hàng chưa hoàn tất hoặc đã giao thành công. Bạn chưa thể tạo thêm đơn mới.",
+        "Thẻ này đã có đơn hàng. Bạn chưa thể tạo thêm đơn mới.",
         409,
       );
     }

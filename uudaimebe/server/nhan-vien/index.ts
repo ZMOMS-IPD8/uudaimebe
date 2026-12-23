@@ -31,10 +31,18 @@ export type {
   InitializeCardEntitlementsResult,
 } from "./kich-hoat-the";
 
-export { searchDeliveryOrders, getDeliveryOrderDetail } from "./giao-hang";
+export { searchDeliveryOrders } from "./don-giao-hang";
 
 export type {
   DeliveryOrderSearchInput,
   DeliveryOrderListItem,
-  DeliveryOrderDetail,
-} from "./giao-hang";
+} from "./don-giao-hang";
+
+export { getStaffOverview } from "./tong-quan";
+
+export type {
+  StaffOverview,
+  StaffOverviewSummary,
+  StaffRecentMember,
+  StaffRecentDeliveryOrder,
+} from "./tong-quan";

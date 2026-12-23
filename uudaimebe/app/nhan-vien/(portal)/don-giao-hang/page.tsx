@@ -1,7 +1,9 @@
+import DeliveryOrderManager from "./components/DeliveryOrderManager";
+
 export default function DonGiaoHangPage() {
   return (
     <main>
-      <h1>Đơn giao hàng</h1>
+      <DeliveryOrderManager />
     </main>
   );
 }

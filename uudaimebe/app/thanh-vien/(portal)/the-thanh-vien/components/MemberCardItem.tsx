@@ -7,10 +7,28 @@ type MemberCard = {
   anh_bia: string | null;
   so_luong_quyen_loi: number;
   so_luong_san_pham_con_lai: number;
+  co_don_hang: boolean;
+  trang_thai_don_hang: string | null;
 };
+
+const ORDER_STATUS_LABEL: Record<string, string> = {
+  cho_xu_ly: "Chờ xử lý",
+  da_xac_nhan: "Đã xác nhận",
+  dang_giao: "Đang giao",
+  giao_thanh_cong: "Giao thành công",
+};
+
+function getOrderStatusLabel(status: string | null) {
+  if (!status) {
+    return "Đang có đơn giao quà";
+  }
+
+  return ORDER_STATUS_LABEL[status] ?? "Đang có đơn giao quà";
+}
 
 export default function MemberCardItem({ card }: { card: MemberCard }) {
   const image = card.anh_bia || card.anh_the;
+  const hasBlockingOrder = card.co_don_hang;
 
   return (
     <article className="group overflow-hidden rounded-2xl border border-[#E7E7EC] bg-white p-3 shadow-sm transition hover:-translate-y-1 hover:border-pink-200 hover:shadow-lg hover:shadow-pink-100/50">
@@ -42,6 +60,25 @@ export default function MemberCardItem({ card }: { card: MemberCard }) {
             </span>
           </div>
         </div>
+
+        {hasBlockingOrder && (
+          <div className="rounded-xl border border-amber-200 bg-amber-50 px-3 py-3">
+            <div className="flex items-start gap-2">
+              <span className="mt-0.5 text-amber-600">ⓘ</span>
+
+              <div className="min-w-0">
+                <p className="text-xs font-bold text-amber-800">
+                  {getOrderStatusLabel(card.trang_thai_don_hang)}
+                </p>
+
+                <p className="mt-1 text-xs leading-5 text-amber-700">
+                  Thẻ đang có đơn giao quà chưa hoàn tất. Bạn vẫn có thể xem
+                  quyền lợi nhưng chưa thể tạo đơn giao quà mới.
+                </p>
+              </div>
+            </div>
+          </div>
+        )}
 
         <Link
           href={`/thanh-vien/the-thanh-vien/${card.id}`}

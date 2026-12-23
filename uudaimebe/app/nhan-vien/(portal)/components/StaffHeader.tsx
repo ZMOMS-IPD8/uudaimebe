@@ -6,11 +6,10 @@ type Props = {
 };
 
 export default function StaffHeader({ staff }: Props) {
-  const initial = staff.ho_ten.trim().charAt(0).toUpperCase() || "N";
+  const initial = staff.ho_ten?.trim().charAt(0).toUpperCase() || "N";
 
   return (
     <header className="sticky top-0 z-20 flex h-[68px] shrink-0 items-center justify-between border-b border-border bg-white/95 px-4 backdrop-blur-md sm:px-6 lg:px-8">
-      {/* Breadcrumb and page context */}
       <div className="min-w-0">
         <div className="flex items-center gap-2">
           <Image
@@ -33,11 +32,10 @@ export default function StaffHeader({ staff }: Props) {
         </p>
       </div>
 
-      {/* Staff information */}
       <div className="flex shrink-0 items-center gap-3 sm:gap-4">
         <div className="hidden text-right sm:block">
           <p className="max-w-[180px] truncate text-sm font-semibold text-foreground">
-            {staff.ho_ten}
+            {staff.ho_ten || "Nhân viên"}
           </p>
 
           <p className="mt-0.5 text-xs text-text-muted">

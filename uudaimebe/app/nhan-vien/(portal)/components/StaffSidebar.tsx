@@ -28,11 +28,6 @@ const menuGroups = [
         href: "/nhan-vien/don-giao-hang",
         icon: "▤",
       },
-      {
-        label: "Giao hàng",
-        href: "/nhan-vien/giao-hang",
-        icon: "⇢",
-      },
     ],
   },
 ];
@@ -42,7 +37,6 @@ export default function StaffSidebar() {
 
   return (
     <aside className="flex h-full w-[260px] shrink-0 flex-col border-r border-border bg-sidebar">
-      {/* Brand */}
       <div className="flex h-[68px] shrink-0 items-center gap-3 border-b border-border px-5">
         <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-border bg-white p-1.5">
           <Image
@@ -66,7 +60,6 @@ export default function StaffSidebar() {
         </div>
       </div>
 
-      {/* Navigation */}
       <nav
         aria-label="Điều hướng khu vực nhân viên"
         className="flex-1 space-y-7 overflow-y-auto px-4 py-7"
@@ -96,7 +89,6 @@ export default function StaffSidebar() {
                         : "text-text-secondary hover:bg-background-secondary hover:text-primary"
                     }`}
                   >
-                    {/* Active indicator */}
                     {active && (
                       <span className="absolute bottom-2 left-0 top-2 w-[3px] rounded-r-full bg-primary" />
                     )}
@@ -124,7 +116,6 @@ export default function StaffSidebar() {
         ))}
       </nav>
 
-      {/* Support */}
       <div className="shrink-0 border-t border-border p-5">
         <div className="rounded-2xl border border-primary/10 bg-primary-soft p-4">
           <div className="flex items-center gap-2">

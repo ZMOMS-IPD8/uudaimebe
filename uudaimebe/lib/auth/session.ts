@@ -7,7 +7,7 @@ import { db } from "@/lib/db";
 export const SESSION_COOKIE_NAME = "zmoms_session";
 export const SESSION_DURATION_SECONDS = 7 * 24 * 60 * 60;
 
-export type AccountRole = "admin" | "nhan_vien" | "member";
+export type AccountRole = "admin" | "nhan_vien" | "member" | "quan_ly_don_hang";
 
 export type AuthAccount = {
   id: string;
@@ -36,7 +36,12 @@ function isValidToken(token: string | undefined): token is string {
 }
 
 function isAccountRole(role: string): role is AccountRole {
-  return role === "admin" || role === "nhan_vien" || role === "member";
+  return (
+    role === "admin" ||
+    role === "nhan_vien" ||
+    role === "member" ||
+    role === "quan_ly_don_hang"
+  );
 }
 
 function getCookieOptions(expiresAt: Date) {
@@ -66,6 +71,14 @@ export async function createSession(accountId: string): Promise<void> {
   const token = randomBytes(32).toString("hex");
   const tokenHash = hashToken(token);
   const expiresAt = new Date(Date.now() + SESSION_DURATION_SECONDS * 1000);
+
+  await db.query(
+    `UPDATE public.phien_dang_nhap
+     SET thu_hoi_luc = NOW()
+     WHERE tai_khoan_id = $1
+       AND thu_hoi_luc IS NULL`,
+    [accountId],
+  );
 
   await db.query(
     `INSERT INTO public.phien_dang_nhap (

@@ -15,7 +15,6 @@ type Benefit = {
   id: string;
   san_pham_id: string | null;
   ten_san_pham: string;
-  ma_san_pham: string | null;
   anh_san_pham: string | null;
   thuong_hieu: string | null;
   don_vi_tinh: string | null;
@@ -29,7 +28,6 @@ type Benefit = {
 type AvailableProduct = {
   id: string;
   san_pham_id: string | null;
-  ma_san_pham: string | null;
   ten_san_pham: string;
   anh_san_pham: string | null;
   so_luong: number;
@@ -50,6 +48,8 @@ type MemberCardDetail = {
   so_luong_quyen_loi: number;
   so_luong_san_pham_con_lai: number;
   quyen_loi: Benefit[];
+  co_don_hang: boolean;
+  trang_thai_don_hang: string | null;
 };
 
 type MemberAccountInfo = {
@@ -109,6 +109,8 @@ export default function MemberCardDetailClient({ cardId }: { cardId: string }) {
   const [productError, setProductError] = useState("");
   const [submitError, setSubmitError] = useState("");
 
+  const [hasBlockingOrder, setHasBlockingOrder] = useState(false);
+
   const [notFound, setNotFound] = useState(false);
   const [retryKey, setRetryKey] = useState(0);
   const [createdOrder, setCreatedOrder] = useState<CreatedOrder | null>(null);
@@ -121,14 +123,19 @@ export default function MemberCardDetailClient({ cardId }: { cardId: string }) {
         setLoading(true);
         setError("");
         setNotFound(false);
+        setProductLoading(false);
+
         setCard(null);
         setProducts([]);
         setMemberAccount(null);
         setSelectedIds([]);
         setCreatedOrder(null);
+
         setProductError("");
         setSubmitError("");
         setForm(INITIAL_FORM);
+
+        setHasBlockingOrder(false);
 
         const response = await fetch(
           `/api/thanh-vien/the-thanh-vien/${encodeURIComponent(cardId)}`,
@@ -157,7 +164,12 @@ export default function MemberCardDetailClient({ cardId }: { cardId: string }) {
           throw new Error(result.message || "Không thể tải chi tiết thẻ.");
         }
 
-        setCard(result.data);
+        const cardData = result.data;
+
+        setCard(cardData);
+
+        const hasOrder = Boolean(cardData.co_don_hang);
+        setHasBlockingOrder(hasOrder);
 
         const accountResponse = await fetch("/api/thanh-vien/xac-thuc/me", {
           method: "GET",
@@ -193,7 +205,15 @@ export default function MemberCardDetailClient({ cardId }: { cardId: string }) {
           so_dien_thoai: account.so_dien_thoai?.trim() ?? "",
         });
 
+        if (hasOrder) {
+          setProducts([]);
+          setSelectedIds([]);
+          setProductError("");
+          return;
+        }
+
         setProductLoading(true);
+        setProductError("");
 
         try {
           const productResponse = await fetch(
@@ -213,6 +233,18 @@ export default function MemberCardDetailClient({ cardId }: { cardId: string }) {
             throw new Error(
               "Phiên đăng nhập đã hết hạn. Vui lòng đăng nhập lại.",
             );
+          }
+
+          if (
+            productResponse.status === 409 &&
+            productResult.code === "ORDER_ALREADY_EXISTS"
+          ) {
+            setHasBlockingOrder(true);
+            setProducts([]);
+            setSelectedIds([]);
+            setProductError("");
+            setRetryKey((current) => current + 1);
+            return;
           }
 
           if (!productResponse.ok || !productResult.success) {
@@ -258,8 +290,11 @@ export default function MemberCardDetailClient({ cardId }: { cardId: string }) {
   }, [cardId, retryKey]);
 
   const selectedProducts = useMemo(
-    () => products.filter((product) => selectedIds.includes(product.id)),
-    [products, selectedIds],
+    () =>
+      hasBlockingOrder
+        ? []
+        : products.filter((product) => selectedIds.includes(product.id)),
+    [products, selectedIds, hasBlockingOrder],
   );
 
   const selectedQuantity = selectedProducts.reduce(
@@ -268,6 +303,19 @@ export default function MemberCardDetailClient({ cardId }: { cardId: string }) {
   );
 
   function toggleProduct(productId: string) {
+    if (hasBlockingOrder || submitting || productLoading || productError) {
+      return;
+    }
+
+    const productExists = products.some(
+      (product) =>
+        product.id === productId && Number(product.so_luong_con_lai) > 0,
+    );
+
+    if (!productExists) {
+      return;
+    }
+
     setSelectedIds((current) =>
       current.includes(productId)
         ? current.filter((id) => id !== productId)
@@ -278,6 +326,10 @@ export default function MemberCardDetailClient({ cardId }: { cardId: string }) {
   }
 
   function toggleAllProducts() {
+    if (hasBlockingOrder || submitting || productLoading || productError) {
+      return;
+    }
+
     const availableIds = products
       .filter((product) => Number(product.so_luong_con_lai) > 0)
       .map((product) => product.id);
@@ -291,6 +343,10 @@ export default function MemberCardDetailClient({ cardId }: { cardId: string }) {
   }
 
   function updateForm(field: keyof DeliveryFormData, value: string) {
+    if (hasBlockingOrder || submitting) {
+      return;
+    }
+
     setForm((current) => ({
       ...current,
       [field]: value,
@@ -303,6 +359,14 @@ export default function MemberCardDetailClient({ cardId }: { cardId: string }) {
     event.preventDefault();
 
     if (submitting) {
+      return;
+    }
+
+    if (hasBlockingOrder) {
+      setSelectedIds([]);
+      setSubmitError(
+        "Thẻ này hiện đã có đơn giao quà đang được xử lý. Bạn không thể tạo thêm đơn mới.",
+      );
       return;
     }
 
@@ -321,6 +385,16 @@ export default function MemberCardDetailClient({ cardId }: { cardId: string }) {
       setSubmitError(
         "Tài khoản chưa có đầy đủ họ tên hoặc số điện thoại. Vui lòng kiểm tra lại thông tin đăng ký.",
       );
+      return;
+    }
+
+    if (!form.tinhThanh.trim()) {
+      setSubmitError("Vui lòng chọn tỉnh / thành phố.");
+      return;
+    }
+
+    if (!form.phuongXa.trim()) {
+      setSubmitError("Vui lòng chọn phường / xã.");
       return;
     }
 
@@ -356,12 +430,25 @@ export default function MemberCardDetailClient({ cardId }: { cardId: string }) {
         throw new Error("Phiên đăng nhập đã hết hạn. Vui lòng đăng nhập lại.");
       }
 
+      if (response.status === 409 && result.code === "ORDER_ALREADY_EXISTS") {
+        setHasBlockingOrder(true);
+        setProducts([]);
+        setSelectedIds([]);
+        setProductError("");
+        setSubmitError("");
+
+        setRetryKey((current) => current + 1);
+        return;
+      }
+
       if (!response.ok || !result.success || !result.data) {
         throw new Error(result.message || "Không thể tạo đơn giao quà.");
       }
 
       setCreatedOrder(result.data);
       setSelectedIds([]);
+      setHasBlockingOrder(true);
+      setProducts([]);
     } catch (err) {
       setSubmitError(
         err instanceof Error ? err.message : "Không thể tạo đơn giao quà.",
@@ -411,6 +498,9 @@ export default function MemberCardDetailClient({ cardId }: { cardId: string }) {
     0,
   );
 
+  const canCreateOrder =
+    card.trang_thai === "da_kich_hoat" && !hasBlockingOrder;
+
   return (
     <div className="space-y-7">
       <MemberCardHeader
@@ -435,6 +525,8 @@ export default function MemberCardDetailClient({ cardId }: { cardId: string }) {
         selectedQuantity={selectedQuantity}
         productLoading={productLoading}
         productError={productError}
+        canCreateOrder={canCreateOrder}
+        orderStatus={null}
         onToggleProduct={toggleProduct}
         onToggleAll={toggleAllProducts}
         onRetry={() => setRetryKey((current) => current + 1)}
@@ -458,6 +550,19 @@ export default function MemberCardDetailClient({ cardId }: { cardId: string }) {
 
         {createdOrder ? (
           <MemberOrderSuccess order={createdOrder} />
+        ) : hasBlockingOrder ? (
+          <div className="rounded-xl border border-amber-200 bg-amber-50 p-4">
+            <p className="font-semibold text-amber-800">
+              Thẻ đang có đơn giao quà
+            </p>
+
+            <p className="mt-2 text-sm leading-6 text-amber-700">
+              Thẻ này hiện đã có đơn giao quà đang được xử lý. Bạn vẫn có thể
+              xem đầy đủ quyền lợi sản phẩm nhưng chưa thể tạo thêm đơn mới.
+              Chức năng đặt quà sẽ được mở lại khi đơn hiện tại bị hủy hoặc từ
+              chối.
+            </p>
+          </div>
         ) : productLoading ? (
           <div className="rounded-xl border border-[#E7E7EC] bg-[#F8F8FA] p-4">
             <p className="text-sm text-[#656775]">
@@ -467,6 +572,7 @@ export default function MemberCardDetailClient({ cardId }: { cardId: string }) {
         ) : productError ? (
           <div className="rounded-xl border border-red-100 bg-red-50 p-4">
             <p className="text-sm text-red-700">{productError}</p>
+
             <button
               type="button"
               onClick={() => setRetryKey((current) => current + 1)}

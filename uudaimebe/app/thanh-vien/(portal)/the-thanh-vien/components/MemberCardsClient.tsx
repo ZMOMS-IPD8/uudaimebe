@@ -8,7 +8,7 @@ import MemberCardItem from "./MemberCardItem";
 import MemberCardEmpty from "./MemberCardEmpty";
 import MemberCardSkeleton from "./MemberCardSkeleton";
 
-type MemberCard = {
+export type MemberCard = {
   id: string;
   mau_the_id: string;
   ten_the: string;
@@ -20,6 +20,8 @@ type MemberCard = {
   anh_minh_chung_kich_hoat: string | null;
   so_luong_quyen_loi: number;
   so_luong_san_pham_con_lai: number;
+  co_don_hang: boolean;
+  trang_thai_don_hang: string | null;
 };
 
 type ApiResponse = {
@@ -79,12 +81,12 @@ export default function MemberCardsClient() {
   }, []);
 
   const totalBenefits = cards.reduce(
-    (total, card) => total + card.so_luong_quyen_loi,
+    (total, card) => total + (card.so_luong_quyen_loi || 0),
     0,
   );
 
   const totalRemaining = cards.reduce(
-    (total, card) => total + card.so_luong_san_pham_con_lai,
+    (total, card) => total + (card.so_luong_san_pham_con_lai || 0),
     0,
   );
 
@@ -127,7 +129,7 @@ export default function MemberCardsClient() {
           <button
             type="button"
             onClick={() => window.location.reload()}
-            className="mt-4 rounded-lg bg-red-600 px-4 py-2 text-sm font-semibold text-white hover:bg-red-700"
+            className="mt-4 rounded-lg bg-red-600 px-4 py-2 text-sm font-semibold text-white transition hover:bg-red-700"
           >
             Tải lại trang
           </button>
@@ -178,8 +180,9 @@ export default function MemberCardsClient() {
 
               <p className="mt-1 text-xs leading-6 text-[#64809C]">
                 Quyền lợi sản phẩm được cập nhật theo tình trạng đặt và giao
-                hàng. Vui lòng kiểm tra số lượng còn lại trước khi sử dụng quyền
-                lợi.
+                hàng. Số lượng sản phẩm còn lại được tính theo quyền lợi của
+                thẻ. Khả năng tạo đơn giao quà phụ thuộc vào tình trạng đơn hàng
+                hiện tại của từng thẻ.
               </p>
             </div>
           </section>

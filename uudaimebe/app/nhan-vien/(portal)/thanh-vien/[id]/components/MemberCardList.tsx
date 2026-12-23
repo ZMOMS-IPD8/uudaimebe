@@ -127,9 +127,6 @@ function CardBenefitList({ card }: { card: Card }) {
                           <p className="font-semibold text-text-primary">
                             {benefit.ten_san_pham_luu}
                           </p>
-                          <p className="mt-1 text-xs text-text-muted">
-                            {benefit.ma_san_pham_luu || "Không có mã"}
-                          </p>
                           {!benefit.trang_thai && (
                             <p className="mt-1 text-xs font-medium text-danger">
                               Ngừng áp dụng

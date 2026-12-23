@@ -43,8 +43,6 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    console.error("[STAFF_LOGIN_ERROR]", error);
-
     return NextResponse.json(
       {
         success: false,

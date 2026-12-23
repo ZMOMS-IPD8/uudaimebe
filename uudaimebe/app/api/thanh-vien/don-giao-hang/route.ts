@@ -82,9 +82,31 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    const input = body as CreateMemberDeliveryOrderInput;
+    const input = body as Partial<CreateMemberDeliveryOrderInput>;
 
-    const result = await createMemberDeliveryOrder(input);
+    if (
+      typeof input.theThanhVienId !== "string" ||
+      !input.theThanhVienId.trim() ||
+      !Array.isArray(input.quyenLoiIds) ||
+      input.quyenLoiIds.length === 0 ||
+      !input.quyenLoiIds.every(
+        (id) => typeof id === "string" && id.trim().length > 0,
+      ) ||
+      typeof input.diaChiCuThe !== "string" ||
+      !input.diaChiCuThe.trim()
+    ) {
+      return jsonResponse(
+        false,
+        "INVALID_REQUEST_BODY",
+        "Thiếu hoặc sai thông tin thẻ thành viên, quyền lợi hoặc địa chỉ nhận hàng.",
+        null,
+        400,
+      );
+    }
+
+    const result = await createMemberDeliveryOrder(
+      input as CreateMemberDeliveryOrderInput,
+    );
 
     return jsonResponse(
       true,

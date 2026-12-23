@@ -3,8 +3,10 @@ import { connection } from "next/server";
 import { unstable_rethrow } from "next/navigation";
 
 import { getCurrentMember } from "@/server/thanh-vien/auth";
-import { getAvailableDeliveryProducts } from "@/server/thanh-vien/don-giao-hang";
-import { MemberDeliveryOrderError } from "@/server/thanh-vien/don-giao-hang";
+import {
+  getAvailableDeliveryProducts,
+  MemberDeliveryOrderError,
+} from "@/server/thanh-vien/don-giao-hang";
 
 type RouteContext = {
   params: Promise<{
@@ -17,9 +19,9 @@ const NO_STORE_HEADERS = {
 };
 
 export async function GET(_request: NextRequest, context: RouteContext) {
-  try {
-    await connection();
+  await connection();
 
+  try {
     const member = await getCurrentMember();
 
     if (!member?.thanh_vien) {
@@ -38,6 +40,22 @@ export async function GET(_request: NextRequest, context: RouteContext) {
     }
 
     const { id } = await context.params;
+
+    if (!id || typeof id !== "string") {
+      return NextResponse.json(
+        {
+          success: false,
+          code: "INVALID_CARD_ID",
+          message: "Mã thẻ thành viên không hợp lệ.",
+          data: null,
+        },
+        {
+          status: 400,
+          headers: NO_STORE_HEADERS,
+        },
+      );
+    }
+
     const products = await getAvailableDeliveryProducts(id);
 
     return NextResponse.json(

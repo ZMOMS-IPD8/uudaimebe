@@ -15,6 +15,7 @@ export default function StaffLogoutButton() {
     try {
       const response = await fetch("/api/nhan-vien/xac-thuc/dang-xuat", {
         method: "POST",
+        cache: "no-store",
       });
 
       if (!response.ok) {
@@ -25,7 +26,7 @@ export default function StaffLogoutButton() {
       router.refresh();
     } catch {
       setLoading(false);
-      alert("Không thể đăng xuất. Vui lòng thử lại.");
+      window.alert("Không thể đăng xuất. Vui lòng thử lại.");
     }
   }
 
@@ -34,7 +35,7 @@ export default function StaffLogoutButton() {
       type="button"
       onClick={handleLogout}
       disabled={loading}
-      className="flex w-full items-center gap-3 rounded-xl px-3 py-3 text-sm font-semibold text-slate-500 transition hover:bg-red-50 hover:text-red-600 disabled:opacity-50"
+      className="flex w-full items-center gap-3 rounded-xl px-3 py-3 text-sm font-semibold text-slate-500 transition hover:bg-red-50 hover:text-red-600 disabled:cursor-not-allowed disabled:opacity-50"
     >
       <span className="text-lg">↪</span>
       {loading ? "Đang đăng xuất..." : "Đăng xuất"}

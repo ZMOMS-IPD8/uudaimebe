@@ -2,7 +2,6 @@ type Benefit = {
   id: string;
   san_pham_id: string | null;
   ten_san_pham: string;
-  ma_san_pham: string | null;
   anh_san_pham: string | null;
   thuong_hieu: string | null;
   don_vi_tinh: string | null;
@@ -60,12 +59,6 @@ export default function MemberCardBenefitItem({
               {benefit.thuong_hieu && (
                 <p className="mt-1 text-xs text-[#9294A0]">
                   Thương hiệu: {benefit.thuong_hieu}
-                </p>
-              )}
-
-              {benefit.ma_san_pham && (
-                <p className="mt-1 text-xs text-[#9294A0]">
-                  Mã sản phẩm: {benefit.ma_san_pham}
                 </p>
               )}
             </div>

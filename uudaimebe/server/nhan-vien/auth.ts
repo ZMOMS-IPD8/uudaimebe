@@ -31,9 +31,6 @@ export class StaffAuthError extends Error {
   }
 }
 
-/**
- * Đăng nhập nhân viên bằng số điện thoại và mật khẩu.
- */
 export async function loginStaff(input: StaffLoginInput): Promise<AuthAccount> {
   const soDienThoai = String(input?.soDienThoai ?? "").trim();
   const matKhau = input?.matKhau;
@@ -113,9 +110,6 @@ export async function loginStaff(input: StaffLoginInput): Promise<AuthAccount> {
   };
 }
 
-/**
- * Lấy thông tin nhân viên đang đăng nhập.
- */
 export async function getCurrentStaff(): Promise<AuthAccount | null> {
   const account = await getCurrentAccount();
 
@@ -126,9 +120,6 @@ export async function getCurrentStaff(): Promise<AuthAccount | null> {
   return account;
 }
 
-/**
- * Đăng xuất nhân viên và thu hồi session hiện tại.
- */
 export async function logoutStaff(): Promise<void> {
   await destroySession();
 }

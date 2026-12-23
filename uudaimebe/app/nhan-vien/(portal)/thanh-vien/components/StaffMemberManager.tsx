@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import type { ChangeEvent, FormEvent } from "react";
 
 import MemberSearch from "./MemberSearch";
@@ -105,11 +105,16 @@ export default function StaffMemberManager() {
   const [activating, setActivating] = useState(false);
   const [activationError, setActivationError] = useState("");
 
+  const membersRequestId = useRef(0);
+  const templatesRequestRef = useRef(false);
+
   const selectedTemplate =
     templates.find((item) => item.id === selectedTemplateId) ?? null;
 
   const loadMembers = useCallback(
-    async (page = 1, searchKeyword = keyword.trim(), statusFilter = status) => {
+    async (page: number, searchKeyword: string, statusFilter: StatusFilter) => {
+      const requestId = ++membersRequestId.current;
+
       setLoading(true);
       setError("");
 
@@ -119,8 +124,8 @@ export default function StaffMemberManager() {
           moiTrang: String(PAGE_SIZE),
         });
 
-        if (searchKeyword) {
-          params.set("tuKhoa", searchKeyword);
+        if (searchKeyword.trim()) {
+          params.set("tuKhoa", searchKeyword.trim());
         }
 
         if (statusFilter === "active") {
@@ -145,9 +150,17 @@ export default function StaffMemberManager() {
           );
         }
 
-        const result = payload.data ?? payload;
-        const rows = Array.isArray(result) ? result : (result.duLieu ?? []);
-        const pageInfo = payload.phanTrang ?? result.phanTrang;
+        const rows = payload.data;
+
+        if (!Array.isArray(rows)) {
+          throw new Error("Dữ liệu danh sách thành viên không hợp lệ.");
+        }
+
+        const pageInfo = payload.phanTrang;
+
+        if (requestId !== membersRequestId.current) {
+          return;
+        }
 
         setMembers(rows);
 
@@ -162,18 +175,37 @@ export default function StaffMemberManager() {
 
         setHasLoaded(true);
       } catch (err) {
+        if (requestId !== membersRequestId.current) {
+          return;
+        }
+
         setMembers([]);
         setError(getErrorMessage(err, "Đã xảy ra lỗi khi tải dữ liệu."));
+        setHasLoaded(true);
       } finally {
-        setLoading(false);
+        if (requestId === membersRequestId.current) {
+          setLoading(false);
+        }
       }
     },
-    [keyword, status],
+    [],
   );
 
-  const loadTemplates = useCallback(async () => {
-    if (templatesLoaded || loadingTemplates) return;
+  useEffect(() => {
+    const timer = window.setTimeout(() => {
+      void loadMembers(1, "", "all");
+    }, 0);
 
+    return () => {
+      window.clearTimeout(timer);
+      membersRequestId.current += 1;
+    };
+  }, [loadMembers]);
+
+  const loadTemplates = useCallback(async () => {
+    if (templatesLoaded || templatesRequestRef.current) return;
+
+    templatesRequestRef.current = true;
     setLoadingTemplates(true);
     setActivationError("");
 
@@ -194,6 +226,10 @@ export default function StaffMemberManager() {
         ? result
         : (result.mauThe ?? result.duLieu ?? []);
 
+      if (!Array.isArray(rows)) {
+        throw new Error("Dữ liệu mẫu thẻ không hợp lệ.");
+      }
+
       setTemplates(rows);
       setTemplatesLoaded(true);
     } catch (err) {
@@ -201,9 +237,10 @@ export default function StaffMemberManager() {
         getErrorMessage(err, "Không thể tải danh sách mẫu thẻ."),
       );
     } finally {
+      templatesRequestRef.current = false;
       setLoadingTemplates(false);
     }
-  }, [templatesLoaded, loadingTemplates]);
+  }, [templatesLoaded]);
 
   function clearPreview() {
     if (previewUrl) {
@@ -245,7 +282,9 @@ export default function StaffMemberManager() {
   }
 
   async function checkPhone() {
-    if (!/^0[35789]\d{8}$/.test(phone)) {
+    const normalizedPhone = phone.trim();
+
+    if (!/^0[35789]\d{8}$/.test(normalizedPhone)) {
       setActivationError("Vui lòng nhập số điện thoại hợp lệ gồm 10 chữ số.");
       return;
     }
@@ -264,7 +303,7 @@ export default function StaffMemberManager() {
             "Content-Type": "application/json",
           },
           body: JSON.stringify({
-            soDienThoai: phone,
+            soDienThoai: normalizedPhone,
           }),
         },
       );
@@ -278,7 +317,7 @@ export default function StaffMemberManager() {
       const result = payload.data ?? payload;
 
       setPhoneResult(result);
-      setCheckedPhone(phone);
+      setCheckedPhone(normalizedPhone);
     } catch (err) {
       setActivationError(
         getErrorMessage(err, "Không thể kiểm tra số điện thoại."),
@@ -316,6 +355,8 @@ export default function StaffMemberManager() {
   }
 
   async function activateCard() {
+    if (activating) return;
+
     if (!phoneResult?.coTheTiepTuc || checkedPhone !== phone) {
       setActivationError("Vui lòng kiểm tra số điện thoại trước khi tiếp tục.");
       return;
@@ -365,7 +406,9 @@ export default function StaffMemberManager() {
       const cardName = result.tenThe ?? selectedTemplate?.ten_the ?? "";
 
       setSuccessMessage(
-        `Đã kích hoạt thành công thẻ "${cardName}" cho ${phoneResult.thanhVien?.ho_ten ?? phone}.`,
+        `Đã kích hoạt thành công thẻ "${cardName}" cho ${
+          phoneResult.thanhVien?.ho_ten ?? phone
+        }.`,
       );
 
       setActivationOpen(false);
@@ -383,16 +426,22 @@ export default function StaffMemberManager() {
 
   function handleSearch(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
+
     void loadMembers(1, keyword.trim(), status);
   }
 
   function handleStatusChange(value: StatusFilter) {
     setStatus(value);
+
     void loadMembers(1, keyword.trim(), value);
   }
 
   function handleRefresh() {
-    void loadMembers(pagination.trang);
+    void loadMembers(pagination.trang, keyword.trim(), status);
+  }
+
+  function handlePageChange(page: number) {
+    void loadMembers(page, keyword.trim(), status);
   }
 
   return (
@@ -402,11 +451,13 @@ export default function StaffMemberManager() {
           <p className="text-sm text-text-secondary">
             Tổng khách hàng phụ trách
           </p>
+
           <p className="mt-3 text-2xl font-bold text-text-primary">
             {!hasLoaded || loading
               ? "—"
               : pagination.tong.toLocaleString("vi-VN")}
           </p>
+
           <p className="mt-1 text-xs text-text-muted">
             Theo điều kiện tìm kiếm hiện tại
           </p>
@@ -414,11 +465,13 @@ export default function StaffMemberManager() {
 
         <div className="rounded-2xl border border-border bg-card p-5">
           <p className="text-sm text-text-secondary">Đang hoạt động</p>
+
           <p className="mt-3 text-2xl font-bold text-success">
             {status === "active" && hasLoaded && !loading
               ? pagination.tong.toLocaleString("vi-VN")
               : "—"}
           </p>
+
           <p className="mt-1 text-xs text-text-muted">
             Sử dụng bộ lọc trạng thái để xem
           </p>
@@ -429,6 +482,7 @@ export default function StaffMemberManager() {
             <p className="text-sm font-semibold text-primary">
               Kích hoạt thẻ thành viên
             </p>
+
             <p className="mt-1 text-xs leading-5 text-text-secondary">
               Kiểm tra khách hàng, chọn mẫu thẻ và tải ảnh minh chứng.
             </p>
@@ -448,6 +502,7 @@ export default function StaffMemberManager() {
       {successMessage && (
         <div className="flex items-start justify-between gap-3 rounded-xl border border-success/20 bg-success-light px-4 py-3 text-sm text-success">
           <p>{successMessage}</p>
+
           <button
             type="button"
             onClick={() => setSuccessMessage("")}
@@ -483,7 +538,7 @@ export default function StaffMemberManager() {
           pagination={pagination}
           loading={loading}
           hasLoaded={hasLoaded}
-          onPageChange={(page) => void loadMembers(page)}
+          onPageChange={handlePageChange}
         />
       </section>
 

@@ -27,7 +27,6 @@ export type MemberBenefit = {
   id: string;
   san_pham_id: string | null;
   ten_san_pham_luu: string;
-  ma_san_pham_luu: string | null;
   anh_san_pham_luu: string | null;
   so_luong: number;
   so_luong_da_dat: number;
@@ -49,17 +48,6 @@ export type MemberDetail = {
   trang_thai: boolean;
   ngay_tao: Date | string;
   ngay_cap_nhat: Date | string;
-  dia_chi: Array<{
-    id: string;
-    ten_nguoi_nhan: string;
-    so_dien_thoai_nhan: string;
-    tinh_thanh: string | null;
-    phuong_xa: string | null;
-    dia_chi_cu_the: string;
-    chi_tiet_dia_chi: string | null;
-    mac_dinh: boolean;
-    trang_thai: boolean;
-  }>;
   the_thanh_vien: Array<{
     id: string;
     mau_the_id: string;
@@ -84,6 +72,7 @@ function normalizePagination(input: MemberSearchInput) {
   );
 
   const maxPage = Math.floor(Number.MAX_SAFE_INTEGER / moiTrang);
+
   const trang = Math.min(requestedPage, maxPage);
 
   return {
@@ -107,6 +96,7 @@ export async function searchMembers(input: MemberSearchInput = {}) {
   }
 
   const { trang, moiTrang, offset } = normalizePagination(input);
+
   const tuKhoa = String(input.tuKhoa ?? "").trim();
 
   const conditions: string[] = [
@@ -123,17 +113,19 @@ export async function searchMembers(input: MemberSearchInput = {}) {
 
   if (tuKhoa) {
     params.push(`%${tuKhoa}%`);
+
     const keywordIndex = params.length;
 
     conditions.push(`(
-      tk.ho_ten ILIKE $${keywordIndex}
-      OR tk.so_dien_thoai ILIKE $${keywordIndex}
-      OR tk.email ILIKE $${keywordIndex}
+      COALESCE(tk.ho_ten, '') ILIKE $${keywordIndex}
+      OR COALESCE(tk.so_dien_thoai, '') ILIKE $${keywordIndex}
+      OR COALESCE(tk.email, '') ILIKE $${keywordIndex}
     )`);
   }
 
   if (typeof input.trangThai === "boolean") {
     params.push(input.trangThai);
+
     conditions.push(`tv.trang_thai = $${params.length}`);
   }
 
@@ -150,7 +142,8 @@ export async function searchMembers(input: MemberSearchInput = {}) {
     params,
   );
 
-  const total = Number(countResult.rows[0]?.tong ?? 0);
+  const tong = Number(countResult.rows[0]?.tong ?? 0);
+
   const listParams = [...params, moiTrang, offset];
 
   const result = await db.query(
@@ -183,7 +176,9 @@ export async function searchMembers(input: MemberSearchInput = {}) {
         tv.tinh_thanh_dang_song,
         tv.trang_thai,
         tv.ngay_tao
-      ORDER BY tv.ngay_tao DESC
+      ORDER BY
+        tv.ngay_tao DESC,
+        tv.id DESC
       LIMIT $${params.length + 1}
       OFFSET $${params.length + 2}
     `,
@@ -195,8 +190,8 @@ export async function searchMembers(input: MemberSearchInput = {}) {
     phanTrang: {
       trang,
       moiTrang,
-      tong: total,
-      tongTrang: Math.ceil(total / moiTrang),
+      tong,
+      tongTrang: Math.ceil(tong / moiTrang),
     },
   };
 }
@@ -237,6 +232,12 @@ export async function getMemberDetail(
         ON tk.id = tv.tai_khoan_id
       WHERE tv.id = $1
         AND tv.nhan_vien_phu_trach_id = $2
+        AND EXISTS (
+          SELECT 1
+          FROM public.the_thanh_vien ttv
+          WHERE ttv.thanh_vien_id = tv.id
+            AND ttv.trang_thai = 'da_kich_hoat'
+        )
       LIMIT 1
     `,
     [id, staff.id],
@@ -246,54 +247,36 @@ export async function getMemberDetail(
     return null;
   }
 
-  const [addressResult, cardResult] = await Promise.all([
-    db.query(
-      `
-        SELECT
-          id,
-          ten_nguoi_nhan,
-          so_dien_thoai_nhan,
-          tinh_thanh,
-          phuong_xa,
-          dia_chi_cu_the,
-          chi_tiet_dia_chi,
-          mac_dinh,
-          trang_thai
-        FROM public.dia_chi_thanh_vien
-        WHERE thanh_vien_id = $1
-        ORDER BY mac_dinh DESC, ngay_tao DESC
-      `,
-      [id],
-    ),
-    db.query(
-      `
-        SELECT
-          ttv.id,
-          ttv.mau_the_id,
-          ttv.ten_mau_the_luu,
-          ttv.ngay_kich_hoat,
-          ttv.trang_thai,
-          ttv.anh_minh_chung_kich_hoat,
-          ttv.ghi_chu,
-          ttv.ly_do_huy,
-          mt.ten_the,
-          mt.ma_the AS ma_mau_the
-        FROM public.the_thanh_vien ttv
-        INNER JOIN public.mau_the_thanh_vien mt
-          ON mt.id = ttv.mau_the_id
-        WHERE ttv.thanh_vien_id = $1
-        ORDER BY ttv.ngay_tao DESC
-      `,
-      [id],
-    ),
-  ]);
+  const cardResult = await db.query(
+    `
+      SELECT
+        ttv.id,
+        ttv.mau_the_id,
+        ttv.ten_mau_the_luu,
+        ttv.ngay_kich_hoat,
+        ttv.trang_thai,
+        ttv.anh_minh_chung_kich_hoat,
+        ttv.ghi_chu,
+        ttv.ly_do_huy,
+        mt.ten_the,
+        mt.ma_the AS ma_mau_the
+      FROM public.the_thanh_vien ttv
+      INNER JOIN public.mau_the_thanh_vien mt
+        ON mt.id = ttv.mau_the_id
+      WHERE ttv.thanh_vien_id = $1
+      ORDER BY
+        ttv.ngay_tao DESC,
+        ttv.id DESC
+    `,
+    [id],
+  );
 
   const cards = cardResult.rows as Omit<
     MemberDetail["the_thanh_vien"][number],
     "quyen_loi"
   >[];
 
-  let benefitsByCard = new Map<string, MemberBenefit[]>();
+  const benefitsByCard = new Map<string, MemberBenefit[]>();
 
   if (cards.length > 0) {
     const cardIds = cards.map((card) => card.id);
@@ -305,7 +288,6 @@ export async function getMemberDetail(
           the_thanh_vien_id,
           san_pham_id,
           ten_san_pham_luu,
-          ma_san_pham_luu,
           anh_san_pham_luu,
           so_luong,
           so_luong_da_dat,
@@ -313,21 +295,22 @@ export async function getMemberDetail(
           trang_thai
         FROM public.quyen_loi_the_thanh_vien
         WHERE the_thanh_vien_id = ANY($1::uuid[])
-        ORDER BY ngay_tao ASC
+        ORDER BY
+          ngay_tao ASC,
+          id ASC
       `,
       [cardIds],
     );
 
-    benefitsByCard = new Map<string, MemberBenefit[]>();
-
     for (const benefit of entitlementResult.rows) {
-      const current = benefitsByCard.get(benefit.the_thanh_vien_id) ?? [];
+      const cardId = benefit.the_thanh_vien_id;
 
-      current.push({
+      const currentBenefits = benefitsByCard.get(cardId) ?? [];
+
+      currentBenefits.push({
         id: benefit.id,
         san_pham_id: benefit.san_pham_id,
         ten_san_pham_luu: benefit.ten_san_pham_luu,
-        ma_san_pham_luu: benefit.ma_san_pham_luu,
         anh_san_pham_luu: benefit.anh_san_pham_luu,
         so_luong: benefit.so_luong,
         so_luong_da_dat: benefit.so_luong_da_dat,
@@ -335,7 +318,7 @@ export async function getMemberDetail(
         trang_thai: benefit.trang_thai,
       });
 
-      benefitsByCard.set(benefit.the_thanh_vien_id, current);
+      benefitsByCard.set(cardId, currentBenefits);
     }
   }
 
@@ -346,7 +329,6 @@ export async function getMemberDetail(
 
   return {
     ...memberResult.rows[0],
-    dia_chi: addressResult.rows,
     the_thanh_vien: theThanhVien,
   } as MemberDetail;
 }

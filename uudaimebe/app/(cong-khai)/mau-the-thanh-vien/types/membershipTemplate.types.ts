@@ -19,7 +19,6 @@ export interface MembershipTemplate {
 
 export interface TemplateProduct {
   id: string;
-  ma_san_pham: string;
   ten_san_pham: string;
   slug: string;
   mo_ta: string | null;

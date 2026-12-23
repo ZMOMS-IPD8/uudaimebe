@@ -4,7 +4,6 @@ import { db } from "@/lib/db";
 
 export interface SanPhamCongKhai {
   id: string;
-  ma_san_pham: string;
   ten_san_pham: string;
   slug: string;
   mo_ta: string | null;
@@ -77,7 +76,6 @@ export async function layDanhSachSanPham(
     `
       SELECT
         id,
-        ma_san_pham,
         ten_san_pham,
         slug,
         mo_ta,
@@ -113,7 +111,6 @@ export async function layTatCaSanPham(): Promise<SanPhamCongKhai[]> {
     `
       SELECT
         id,
-        ma_san_pham,
         ten_san_pham,
         slug,
         mo_ta,
@@ -138,7 +135,6 @@ export async function layChiTietSanPham(
     `
       SELECT
         id,
-        ma_san_pham,
         ten_san_pham,
         slug,
         mo_ta,
