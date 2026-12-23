@@ -1,10 +1,15 @@
 "use client";
 
-import { useEffect, useState } from "react";
-import Link from "next/link";
+import { useEffect, useMemo, useState, type FormEvent } from "react";
 
-import MemberCardBenefitItem from "./MemberCardBenefitItem";
-import MemberCardBenefitSummary from "./MemberCardBenefitSummary";
+import MemberCardHeader from "./MemberCardHeader";
+import MemberCardOverview from "./MemberCardOverview";
+import MemberCardBenefits from "./MemberCardBenefits";
+import MemberOrderSuccess from "./MemberOrderSuccess";
+import MemberCardStates from "./MemberCardStates";
+import MemberDeliveryForm, {
+  type DeliveryFormData,
+} from "./MemberDeliveryForm";
 
 type Benefit = {
   id: string;
@@ -21,6 +26,20 @@ type Benefit = {
   trang_thai: boolean;
 };
 
+type AvailableProduct = {
+  id: string;
+  san_pham_id: string | null;
+  ma_san_pham: string | null;
+  ten_san_pham: string;
+  anh_san_pham: string | null;
+  so_luong: number;
+  so_luong_da_dat: number;
+  so_luong_da_giao: number;
+  so_luong_con_lai: number;
+  don_vi_tinh: string | null;
+  thuong_hieu: string | null;
+};
+
 type MemberCardDetail = {
   id: string;
   mau_the_id: string;
@@ -33,46 +52,66 @@ type MemberCardDetail = {
   quyen_loi: Benefit[];
 };
 
-type ApiResponse = {
-  success: boolean;
-  message: string;
-  data?: MemberCardDetail;
+type MemberAccountInfo = {
+  ho_ten: string;
+  so_dien_thoai: string;
 };
 
-function getCardStatus(status: string) {
-  switch (status) {
-    case "da_kich_hoat":
-      return {
-        label: "Đã kích hoạt",
-        className: "bg-green-50 text-green-700",
-      };
+type ApiResponse<T> = {
+  success: boolean;
+  code?: string;
+  message: string;
+  data?: T;
+};
 
-    case "chua_kich_hoat":
-      return {
-        label: "Chưa kích hoạt",
-        className: "bg-amber-50 text-amber-700",
-      };
+type MemberProfileResponse = {
+  account: {
+    id: string;
+    ho_ten: string | null;
+    email: string | null;
+    so_dien_thoai: string | null;
+    vai_tro: string;
+    trang_thai: string;
+  };
+};
 
-    case "da_huy":
-      return {
-        label: "Đã hủy",
-        className: "bg-red-50 text-red-700",
-      };
+type CreatedOrder = {
+  id: string;
+  ma_don_giao: string;
+  trang_thai: string;
+  tong_so_san_pham: number;
+  ngay_tao: string;
+};
 
-    default:
-      return {
-        label: "Không xác định",
-        className: "bg-gray-100 text-gray-600",
-      };
-  }
-}
+const INITIAL_FORM: DeliveryFormData = {
+  tinhThanh: "",
+  phuongXa: "",
+  diaChiCuThe: "",
+  chiTietDiaChi: "",
+  ghiChuGiaoHang: "",
+};
 
 export default function MemberCardDetailClient({ cardId }: { cardId: string }) {
   const [card, setCard] = useState<MemberCardDetail | null>(null);
+  const [products, setProducts] = useState<AvailableProduct[]>([]);
+  const [memberAccount, setMemberAccount] = useState<MemberAccountInfo | null>(
+    null,
+  );
+
+  const [selectedIds, setSelectedIds] = useState<string[]>([]);
+  const [form, setForm] = useState<DeliveryFormData>(INITIAL_FORM);
+
   const [loading, setLoading] = useState(true);
+  const [productLoading, setProductLoading] = useState(false);
+  const [submitting, setSubmitting] = useState(false);
+
   const [error, setError] = useState("");
+  const [productError, setProductError] = useState("");
+  const [submitError, setSubmitError] = useState("");
+
   const [notFound, setNotFound] = useState(false);
   const [retryKey, setRetryKey] = useState(0);
+  const [createdOrder, setCreatedOrder] = useState<CreatedOrder | null>(null);
 
   useEffect(() => {
     const controller = new AbortController();
@@ -83,6 +122,13 @@ export default function MemberCardDetailClient({ cardId }: { cardId: string }) {
         setError("");
         setNotFound(false);
         setCard(null);
+        setProducts([]);
+        setMemberAccount(null);
+        setSelectedIds([]);
+        setCreatedOrder(null);
+        setProductError("");
+        setSubmitError("");
+        setForm(INITIAL_FORM);
 
         const response = await fetch(
           `/api/thanh-vien/the-thanh-vien/${encodeURIComponent(cardId)}`,
@@ -94,7 +140,7 @@ export default function MemberCardDetailClient({ cardId }: { cardId: string }) {
           },
         );
 
-        const result: ApiResponse = await response.json();
+        const result: ApiResponse<MemberCardDetail> = await response.json();
 
         if (response.status === 404) {
           setNotFound(true);
@@ -112,6 +158,85 @@ export default function MemberCardDetailClient({ cardId }: { cardId: string }) {
         }
 
         setCard(result.data);
+
+        const accountResponse = await fetch("/api/thanh-vien/xac-thuc/me", {
+          method: "GET",
+          credentials: "same-origin",
+          cache: "no-store",
+          signal: controller.signal,
+        });
+
+        const accountResult: ApiResponse<MemberProfileResponse> =
+          await accountResponse.json();
+
+        if (accountResponse.status === 401) {
+          throw new Error(
+            "Phiên đăng nhập đã hết hạn. Vui lòng đăng nhập lại.",
+          );
+        }
+
+        if (
+          !accountResponse.ok ||
+          !accountResult.success ||
+          !accountResult.data?.account
+        ) {
+          throw new Error(
+            accountResult.message ||
+              "Không thể tải thông tin tài khoản thành viên.",
+          );
+        }
+
+        const account = accountResult.data.account;
+
+        setMemberAccount({
+          ho_ten: account.ho_ten?.trim() ?? "",
+          so_dien_thoai: account.so_dien_thoai?.trim() ?? "",
+        });
+
+        setProductLoading(true);
+
+        try {
+          const productResponse = await fetch(
+            `/api/thanh-vien/the-thanh-vien/${encodeURIComponent(cardId)}/san-pham`,
+            {
+              method: "GET",
+              credentials: "same-origin",
+              cache: "no-store",
+              signal: controller.signal,
+            },
+          );
+
+          const productResult: ApiResponse<AvailableProduct[]> =
+            await productResponse.json();
+
+          if (productResponse.status === 401) {
+            throw new Error(
+              "Phiên đăng nhập đã hết hạn. Vui lòng đăng nhập lại.",
+            );
+          }
+
+          if (!productResponse.ok || !productResult.success) {
+            throw new Error(
+              productResult.message || "Không thể tải danh sách sản phẩm.",
+            );
+          }
+
+          setProducts(productResult.data ?? []);
+        } catch (err) {
+          if (err instanceof Error && err.name === "AbortError") {
+            return;
+          }
+
+          setProductError(
+            err instanceof Error
+              ? err.message
+              : "Không thể tải danh sách sản phẩm.",
+          );
+        } finally {
+          if (!controller.signal.aborted) {
+            setProductLoading(false);
+          }
+        }
       } catch (err) {
         if (err instanceof Error && err.name === "AbortError") {
           return;
@@ -132,65 +257,139 @@ export default function MemberCardDetailClient({ cardId }: { cardId: string }) {
     return () => controller.abort();
   }, [cardId, retryKey]);
 
-  if (loading) {
-    return (
-      <div className="animate-pulse space-y-5">
-        <div className="h-7 w-48 rounded bg-[#F1F2F5]" />
-        <div className="h-56 rounded-2xl bg-[#F1F2F5]" />
-        <div className="h-40 rounded-2xl bg-[#F1F2F5]" />
-        <div className="h-64 rounded-2xl bg-[#F1F2F5]" />
-      </div>
+  const selectedProducts = useMemo(
+    () => products.filter((product) => selectedIds.includes(product.id)),
+    [products, selectedIds],
+  );
+
+  const selectedQuantity = selectedProducts.reduce(
+    (total, product) => total + Number(product.so_luong_con_lai || 0),
+    0,
+  );
+
+  function toggleProduct(productId: string) {
+    setSelectedIds((current) =>
+      current.includes(productId)
+        ? current.filter((id) => id !== productId)
+        : [...current, productId],
     );
+
+    setSubmitError("");
+  }
+
+  function toggleAllProducts() {
+    const availableIds = products
+      .filter((product) => Number(product.so_luong_con_lai) > 0)
+      .map((product) => product.id);
+
+    const allSelected =
+      availableIds.length > 0 &&
+      availableIds.every((id) => selectedIds.includes(id));
+
+    setSelectedIds(allSelected ? [] : availableIds);
+    setSubmitError("");
+  }
+
+  function updateForm(field: keyof DeliveryFormData, value: string) {
+    setForm((current) => ({
+      ...current,
+      [field]: value,
+    }));
+
+    setSubmitError("");
+  }
+
+  async function handleCreateOrder(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+
+    if (submitting) {
+      return;
+    }
+
+    const validSelectedIds = selectedIds.filter((id) =>
+      products.some(
+        (product) => product.id === id && Number(product.so_luong_con_lai) > 0,
+      ),
+    );
+
+    if (validSelectedIds.length === 0) {
+      setSubmitError("Vui lòng chọn ít nhất một sản phẩm muốn nhận.");
+      return;
+    }
+
+    if (!memberAccount?.ho_ten || !memberAccount?.so_dien_thoai) {
+      setSubmitError(
+        "Tài khoản chưa có đầy đủ họ tên hoặc số điện thoại. Vui lòng kiểm tra lại thông tin đăng ký.",
+      );
+      return;
+    }
+
+    if (!form.diaChiCuThe.trim()) {
+      setSubmitError("Vui lòng nhập địa chỉ cụ thể để giao quà.");
+      return;
+    }
+
+    setSubmitting(true);
+    setSubmitError("");
+
+    try {
+      const response = await fetch("/api/thanh-vien/don-giao-hang", {
+        method: "POST",
+        credentials: "same-origin",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({
+          theThanhVienId: cardId,
+          quyenLoiIds: validSelectedIds,
+          tinhThanh: form.tinhThanh.trim(),
+          phuongXa: form.phuongXa.trim(),
+          diaChiCuThe: form.diaChiCuThe.trim(),
+          chiTietDiaChi: form.chiTietDiaChi.trim(),
+          ghiChuGiaoHang: form.ghiChuGiaoHang.trim(),
+        }),
+      });
+
+      const result: ApiResponse<CreatedOrder> = await response.json();
+
+      if (response.status === 401) {
+        throw new Error("Phiên đăng nhập đã hết hạn. Vui lòng đăng nhập lại.");
+      }
+
+      if (!response.ok || !result.success || !result.data) {
+        throw new Error(result.message || "Không thể tạo đơn giao quà.");
+      }
+
+      setCreatedOrder(result.data);
+      setSelectedIds([]);
+    } catch (err) {
+      setSubmitError(
+        err instanceof Error ? err.message : "Không thể tạo đơn giao quà.",
+      );
+    } finally {
+      setSubmitting(false);
+    }
+  }
+
+  if (loading) {
+    return <MemberCardStates type="loading" />;
   }
 
   if (notFound) {
-    return (
-      <div className="rounded-2xl border border-[#E7E7EC] bg-white px-5 py-14 text-center">
-        <div className="mx-auto flex h-16 w-16 items-center justify-center rounded-2xl bg-[#FFF0F5] text-3xl text-[#D7407A]">
-          ♡
-        </div>
-
-        <h2 className="mt-5 text-lg font-bold text-[#20212A]">
-          Không tìm thấy thẻ thành viên
-        </h2>
-
-        <p className="mt-2 text-sm leading-6 text-[#9294A0]">
-          Thẻ không tồn tại, chưa được kích hoạt hoặc không thuộc tài khoản
-          thành viên của bạn.
-        </p>
-
-        <Link
-          href="/thanh-vien/the-thanh-vien"
-          className="mt-5 inline-flex rounded-xl bg-[#D7407A] px-5 py-3 text-sm font-bold text-white transition hover:bg-[#C33169]"
-        >
-          Quay lại danh sách thẻ
-        </Link>
-      </div>
-    );
+    return <MemberCardStates type="not-found" />;
   }
 
   if (error || !card) {
     return (
-      <div className="rounded-2xl border border-red-100 bg-red-50 p-5">
-        <p className="font-semibold text-red-700">Không thể tải chi tiết thẻ</p>
-
-        <p className="mt-1 text-sm leading-6 text-red-600">
-          {error || "Đã xảy ra lỗi khi tải dữ liệu."}
-        </p>
-
-        <button
-          type="button"
-          onClick={() => setRetryKey((current) => current + 1)}
-          className="mt-4 rounded-lg bg-red-600 px-4 py-2 text-sm font-semibold text-white transition hover:bg-red-700"
-        >
-          Thử tải lại
-        </button>
-      </div>
+      <MemberCardStates
+        type="error"
+        message={error || "Đã xảy ra lỗi khi tải dữ liệu."}
+        onRetry={() => setRetryKey((current) => current + 1)}
+      />
     );
   }
 
   const benefits = card.quyen_loi ?? [];
-  const cardStatus = getCardStatus(card.trang_thai);
 
   const totalQuantity = benefits.reduce(
     (total, item) => total + Number(item.so_luong || 0),
@@ -212,125 +411,102 @@ export default function MemberCardDetailClient({ cardId }: { cardId: string }) {
     0,
   );
 
-  const image = card.anh_bia || card.anh_the;
-
   return (
     <div className="space-y-7">
-      <section>
-        <Link
-          href="/thanh-vien/the-thanh-vien"
-          className="inline-flex items-center gap-2 text-sm font-medium text-[#9294A0] transition hover:text-[#D7407A]"
-        >
-          <span>←</span>
-          Quay lại danh sách thẻ
-        </Link>
+      <MemberCardHeader
+        tenThe={card.ten_the}
+        anhThe={card.anh_the}
+        anhBia={card.anh_bia}
+        soLuongQuyenLoi={benefits.length}
+        trangThai={card.trang_thai}
+      />
 
-        <div className="mt-5">
-          <p className="text-xs font-bold uppercase tracking-wider text-[#D7407A]">
-            CỘNG ĐỒNG BẦU
-          </p>
+      <MemberCardOverview
+        totalQuantity={totalQuantity}
+        orderedQuantity={orderedQuantity}
+        deliveredQuantity={deliveredQuantity}
+        remainingQuantity={remainingQuantity}
+      />
 
-          <h1 className="mt-2 text-2xl font-extrabold text-[#20212A]">
-            Chi tiết thẻ thành viên
-          </h1>
+      <MemberCardBenefits
+        benefits={benefits}
+        products={products}
+        selectedIds={selectedIds}
+        selectedQuantity={selectedQuantity}
+        productLoading={productLoading}
+        productError={productError}
+        onToggleProduct={toggleProduct}
+        onToggleAll={toggleAllProducts}
+        onRetry={() => setRetryKey((current) => current + 1)}
+      />
 
-          <p className="mt-2 text-sm text-[#656775]">
-            Theo dõi thẻ thành viên và các quyền lợi sản phẩm được cấp.
-          </p>
-        </div>
-      </section>
-
-      <section className="overflow-hidden rounded-2xl border border-[#E7E7EC] bg-white shadow-sm">
-        <div className="bg-[#FFF5F8] p-3 sm:p-5">
-          {image ? (
-            <div className="overflow-hidden rounded-xl">
-              <img
-                src={image}
-                alt={card.ten_the}
-                className="block h-auto max-h-[420px] w-full object-contain"
-              />
-            </div>
-          ) : (
-            <div className="flex aspect-[16/9] items-center justify-center rounded-xl bg-[#FCEBF2] text-sm text-[#9294A0]">
-              Chưa có hình ảnh thẻ
-            </div>
-          )}
-        </div>
-
-        <div className="flex flex-col gap-3 p-5 sm:flex-row sm:items-center sm:justify-between sm:p-6">
-          <div className="min-w-0">
-            <h2 className="text-lg font-bold text-[#20212A]">{card.ten_the}</h2>
-
-            <p className="mt-1 text-sm text-[#9294A0]">
-              {benefits.length} quyền lợi sản phẩm
-            </p>
-          </div>
-
-          <span
-            className={`inline-flex w-fit shrink-0 rounded-full px-3 py-1.5 text-xs font-semibold ${cardStatus.className}`}
-          >
-            {cardStatus.label}
-          </span>
-        </div>
-      </section>
-
-      <section className="space-y-4">
+      <section className="space-y-5 rounded-2xl border border-[#E7E7EC] bg-white p-5 shadow-sm sm:p-6">
         <div>
-          <h2 className="text-lg font-bold text-[#20212A]">
-            Tổng quan quyền lợi
+          <p className="text-xs font-bold uppercase tracking-wider text-[#D7407A]">
+            NHẬN QUÀ TẶNG
+          </p>
+
+          <h2 className="mt-2 text-xl font-extrabold text-[#20212A]">
+            Thông tin nhận quà
           </h2>
 
-          <p className="mt-1 text-sm text-[#9294A0]">
-            Thống kê số lượng sản phẩm được cấp và tình trạng sử dụng.
+          <p className="mt-2 text-sm leading-6 text-[#656775]">
+            Vui lòng cung cấp địa chỉ nhận quà và kiểm tra thông tin trước khi
+            xác nhận đặt quà.
           </p>
         </div>
 
-        <MemberCardBenefitSummary
-          totalQuantity={totalQuantity}
-          orderedQuantity={orderedQuantity}
-          deliveredQuantity={deliveredQuantity}
-          remainingQuantity={remainingQuantity}
-        />
-      </section>
-
-      <section className="space-y-4">
-        <div className="flex flex-col justify-between gap-2 sm:flex-row sm:items-end">
-          <div>
-            <h2 className="text-lg font-bold text-[#20212A]">
-              Danh sách quyền lợi
-            </h2>
-
-            <p className="mt-1 text-sm text-[#9294A0]">
-              Các sản phẩm được cấp theo thẻ thành viên này.
+        {createdOrder ? (
+          <MemberOrderSuccess order={createdOrder} />
+        ) : productLoading ? (
+          <div className="rounded-xl border border-[#E7E7EC] bg-[#F8F8FA] p-4">
+            <p className="text-sm text-[#656775]">
+              Đang tải danh sách sản phẩm...
             </p>
           </div>
-
-          <span className="w-fit rounded-full bg-[#FFF0F5] px-3 py-1.5 text-xs font-semibold text-[#D7407A]">
-            {benefits.length} sản phẩm
-          </span>
-        </div>
-
-        {benefits.length === 0 ? (
-          <div className="rounded-2xl border border-dashed border-pink-200 bg-[#FFF9FB] px-5 py-12 text-center">
-            <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-[#FFF0F5] text-2xl text-[#D7407A]">
-              ♡
-            </div>
-
-            <h3 className="mt-4 font-bold text-[#49343D]">
-              Thẻ chưa có quyền lợi sản phẩm
-            </h3>
-
-            <p className="mx-auto mt-2 max-w-md text-sm leading-6 text-[#9294A0]">
-              Hiện tại chưa có sản phẩm nào được ghi nhận trong quyền lợi của
-              thẻ này. Vui lòng quay lại sau để kiểm tra cập nhật.
+        ) : productError ? (
+          <div className="rounded-xl border border-red-100 bg-red-50 p-4">
+            <p className="text-sm text-red-700">{productError}</p>
+            <button
+              type="button"
+              onClick={() => setRetryKey((current) => current + 1)}
+              className="mt-3 text-sm font-semibold text-red-700 underline"
+            >
+              Tải lại dữ liệu
+            </button>
+          </div>
+        ) : products.length === 0 ? (
+          <div className="rounded-xl border border-[#E7E7EC] bg-[#F8F8FA] p-4">
+            <p className="text-sm text-[#656775]">
+              Hiện không còn sản phẩm có thể nhận. Bạn chưa thể tạo đơn giao quà
+              từ thẻ này.
+            </p>
+          </div>
+        ) : !memberAccount ? (
+          <div className="rounded-xl border border-[#E7E7EC] bg-[#F8F8FA] p-4">
+            <p className="text-sm text-[#656775]">
+              Đang tải thông tin tài khoản...
+            </p>
+          </div>
+        ) : !memberAccount.ho_ten || !memberAccount.so_dien_thoai ? (
+          <div className="rounded-xl border border-amber-100 bg-amber-50 p-4">
+            <p className="text-sm leading-6 text-amber-800">
+              Tài khoản chưa có đầy đủ họ tên hoặc số điện thoại. Vui lòng kiểm
+              tra thông tin đăng ký trước khi tạo đơn giao quà.
             </p>
           </div>
         ) : (
-          <div className="space-y-3">
-            {benefits.map((benefit) => (
-              <MemberCardBenefitItem key={benefit.id} benefit={benefit} />
-            ))}
-          </div>
+          <MemberDeliveryForm
+            tenNguoiNhan={memberAccount.ho_ten}
+            soDienThoaiNhan={memberAccount.so_dien_thoai}
+            form={form}
+            selectedCount={selectedIds.length}
+            selectedQuantity={selectedQuantity}
+            submitting={submitting}
+            submitError={submitError}
+            onChange={updateForm}
+            onSubmit={handleCreateOrder}
+          />
         )}
       </section>
 
@@ -341,9 +517,9 @@ export default function MemberCardDetailClient({ cardId }: { cardId: string }) {
           <p className="text-sm font-bold text-[#3D638C]">Lưu ý về quyền lợi</p>
 
           <p className="mt-1 text-xs leading-6 text-[#64809C]">
-            Số lượng quyền lợi được cập nhật theo dữ liệu đặt và giao sản phẩm
-            trên hệ thống. Số lượng còn lại thể hiện quyền lợi chưa được sử
-            dụng.
+            Khi tạo đơn thành công, số lượng sản phẩm đã chọn sẽ được ghi nhận
+            là đã đặt. Nếu đơn bị từ chối hoặc hủy, số lượng này sẽ được hoàn
+            lại theo trạng thái xử lý đơn.
           </p>
         </div>
       </section>

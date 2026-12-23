@@ -4,98 +4,120 @@ import { unstable_rethrow } from "next/navigation";
 
 import {
   createMemberDeliveryOrder,
+  getMemberDeliveryOrders,
   MemberDeliveryOrderError,
   type CreateMemberDeliveryOrderInput,
 } from "@/server/thanh-vien/don-giao-hang";
 
-const NO_STORE_HEADERS = {
-  "Cache-Control": "private, no-store, max-age=0",
-};
-
-export async function POST(request: NextRequest) {
-  try {
-    await connection();
-
-    let body: unknown;
-
-    try {
-      body = await request.json();
-    } catch {
-      return NextResponse.json(
-        {
-          success: false,
-          code: "INVALID_REQUEST_BODY",
-          message: "Dữ liệu gửi lên không hợp lệ.",
-          data: null,
-        },
-        {
-          status: 400,
-          headers: NO_STORE_HEADERS,
-        },
-      );
-    }
-
-    if (!body || typeof body !== "object" || Array.isArray(body)) {
-      return NextResponse.json(
-        {
-          success: false,
-          code: "INVALID_REQUEST_BODY",
-          message: "Dữ liệu gửi lên không hợp lệ.",
-          data: null,
-        },
-        {
-          status: 400,
-          headers: NO_STORE_HEADERS,
-        },
-      );
-    }
-
-    const input = body as CreateMemberDeliveryOrderInput;
-    const result = await createMemberDeliveryOrder(input);
-
-    return NextResponse.json(
-      {
-        success: true,
-        code: "CREATE_DELIVERY_ORDER_SUCCESS",
-        message: "Tạo đơn giao quà thành công.",
-        data: result,
+function jsonResponse(
+  success: boolean,
+  code: string,
+  message: string,
+  data: unknown,
+  status = 200,
+) {
+  return NextResponse.json(
+    {
+      success,
+      code,
+      message,
+      data,
+    },
+    {
+      status,
+      headers: {
+        "Cache-Control": "no-store, no-cache, must-revalidate",
       },
+    },
+  );
+}
+
+export async function GET() {
+  await connection();
+
+  try {
+    const orders = await getMemberDeliveryOrders();
+
+    return jsonResponse(
+      true,
+      "ORDERS_FETCHED",
+      "Lấy danh sách đơn giao hàng thành công.",
       {
-        status: 201,
-        headers: NO_STORE_HEADERS,
+        items: orders,
+        total: orders.length,
       },
     );
   } catch (error) {
     unstable_rethrow(error);
 
     if (error instanceof MemberDeliveryOrderError) {
-      return NextResponse.json(
-        {
-          success: false,
-          code: error.code,
-          message: error.message,
-          data: null,
-        },
-        {
-          status: error.status,
-          headers: NO_STORE_HEADERS,
-        },
+      return jsonResponse(false, error.code, error.message, null, error.status);
+    }
+
+    console.error("GET_MEMBER_DELIVERY_ORDERS_ERROR:", error);
+
+    return jsonResponse(
+      false,
+      "INTERNAL_SERVER_ERROR",
+      "Không thể lấy danh sách đơn giao hàng. Vui lòng thử lại.",
+      null,
+      500,
+    );
+  }
+}
+
+export async function POST(request: NextRequest) {
+  await connection();
+
+  try {
+    const body: unknown = await request.json();
+
+    if (!body || typeof body !== "object" || Array.isArray(body)) {
+      return jsonResponse(
+        false,
+        "INVALID_REQUEST_BODY",
+        "Dữ liệu gửi lên không hợp lệ.",
+        null,
+        400,
       );
     }
 
-    console.error("[CREATE_MEMBER_DELIVERY_ORDER_ERROR]", error);
+    const input = body as CreateMemberDeliveryOrderInput;
 
-    return NextResponse.json(
-      {
-        success: false,
-        code: "INTERNAL_SERVER_ERROR",
-        message: "Không thể tạo đơn giao quà. Vui lòng thử lại.",
-        data: null,
-      },
-      {
-        status: 500,
-        headers: NO_STORE_HEADERS,
-      },
+    const result = await createMemberDeliveryOrder(input);
+
+    return jsonResponse(
+      true,
+      "ORDER_CREATED",
+      "Tạo đơn giao hàng thành công.",
+      result,
+      201,
+    );
+  } catch (error) {
+    unstable_rethrow(error);
+
+    if (error instanceof MemberDeliveryOrderError) {
+      return jsonResponse(false, error.code, error.message, null, error.status);
+    }
+
+    if (error instanceof SyntaxError) {
+      return jsonResponse(
+        false,
+        "INVALID_JSON",
+        "Dữ liệu JSON không hợp lệ.",
+        null,
+        400,
+      );
+    }
+
+    console.error("CREATE_MEMBER_DELIVERY_ORDER_ERROR:", error);
+
+    return jsonResponse(
+      false,
+      "INTERNAL_SERVER_ERROR",
+      "Không thể tạo đơn giao hàng. Vui lòng thử lại.",
+      null,
+      500,
     );
   }
 }
