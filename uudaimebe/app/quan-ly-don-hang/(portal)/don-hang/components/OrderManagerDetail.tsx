@@ -156,12 +156,6 @@ export default function OrderManagerDetail({
       return;
     }
 
-    const confirmed = window.confirm(
-      `Bạn đã kiểm tra ảnh minh chứng kích hoạt thẻ của đơn ${order.ma_don_giao} và xác nhận duyệt đơn này?`,
-    );
-
-    if (!confirmed) return;
-
     setApproving(true);
     setError("");
 
@@ -273,24 +267,19 @@ export default function OrderManagerDetail({
 
               <div className="mt-4 grid gap-3 sm:grid-cols-2">
                 <Info label="Ngày tạo" value={formatDate(order.ngay_tao)} />
-
                 <Info
                   label="Ngày xác nhận"
                   value={formatDate(order.ngay_xac_nhan)}
                 />
-
                 <Info
                   label="Ngày gửi hàng"
                   value={formatDate(order.ngay_gui_hang)}
                 />
-
                 <Info
                   label="Ngày giao thành công"
                   value={formatDate(order.ngay_giao_thanh_cong)}
                 />
-
                 <Info label="Ngày hủy" value={formatDate(order.ngay_huy)} />
-
                 <Info
                   label="Ngày từ chối"
                   value={formatDate(order.ngay_tu_choi)}
@@ -305,9 +294,7 @@ export default function OrderManagerDetail({
 
               <div className="mt-3 grid gap-3 sm:grid-cols-2">
                 <Info label="Người nhận" value={order.ten_nguoi_nhan} />
-
                 <Info label="Số điện thoại" value={order.so_dien_thoai_nhan} />
-
                 <Info
                   label="Địa chỉ"
                   value={[
@@ -350,14 +337,11 @@ export default function OrderManagerDetail({
                         "—"
                       }
                     />
-
                     <Info label="Mã thẻ" value={activatedCard.ma_the ?? "—"} />
-
                     <Info
                       label="Trạng thái kích hoạt"
                       value={activatedCard.trang_thai || "—"}
                     />
-
                     <Info
                       label="Ngày kích hoạt"
                       value={formatDate(activatedCard.ngay_kich_hoat)}
@@ -489,7 +473,6 @@ export default function OrderManagerDetail({
                   label="Hãng vận chuyển"
                   value={order.don_vi_van_chuyen ?? "Chưa cập nhật"}
                 />
-
                 <Info
                   label="Mã vận đơn"
                   value={order.ma_van_don ?? "Chưa cập nhật"}
@@ -521,7 +504,6 @@ export default function OrderManagerDetail({
                 <p className="text-sm font-semibold text-slate-800">
                   Ghi chú giao hàng
                 </p>
-
                 <p className="mt-2 text-sm text-slate-600">
                   {order.ghi_chu_giao_hang}
                 </p>
@@ -533,7 +515,6 @@ export default function OrderManagerDetail({
                 <p className="text-sm font-semibold text-slate-800">
                   Ghi chú nội bộ
                 </p>
-
                 <p className="mt-2 text-sm text-slate-600">
                   {order.ghi_chu_noi_bo}
                 </p>

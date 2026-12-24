@@ -3,7 +3,7 @@ import { requireRole } from "@/lib/auth/session";
 
 export async function requireAdminApi() {
   try {
-    const account = await requireRole(["admin"]);
+    const account = await requireRole(["quan_tri"]);
 
     return {
       account,

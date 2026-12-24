@@ -7,7 +7,11 @@ import { db } from "@/lib/db";
 export const SESSION_COOKIE_NAME = "zmoms_session";
 export const SESSION_DURATION_SECONDS = 7 * 24 * 60 * 60;
 
-export type AccountRole = "admin" | "nhan_vien" | "member" | "quan_ly_don_hang";
+export type AccountRole =
+  | "quan_tri"
+  | "nhan_vien"
+  | "member"
+  | "quan_ly_don_hang";
 
 export type AuthAccount = {
   id: string;
@@ -37,7 +41,7 @@ function isValidToken(token: string | undefined): token is string {
 
 function isAccountRole(role: string): role is AccountRole {
   return (
-    role === "admin" ||
+    role === "quan_tri" ||
     role === "nhan_vien" ||
     role === "member" ||
     role === "quan_ly_don_hang"

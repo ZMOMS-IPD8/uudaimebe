@@ -1,24 +1,21 @@
-import { NextRequest, NextResponse } from "next/server";
+import { NextResponse, connection } from "next/server";
+import { getCurrentAdmin } from "@/server/quan-tri";
 
-import { getAccountFromToken, SESSION_COOKIE_NAME } from "@/lib/auth/session";
-
-export async function GET(request: NextRequest) {
-  const token = request.cookies.get(SESSION_COOKIE_NAME)?.value;
+export async function GET() {
+  await connection();
 
   try {
-    const account = await getAccountFromToken(token);
+    const account = await getCurrentAdmin();
 
-    if (!account || account.vai_tro !== "admin") {
+    if (!account) {
       return NextResponse.json(
         {
           success: false,
-          message: "Chưa đăng nhập hoặc không có quyền Admin",
+          message: "Vui lòng đăng nhập bằng tài khoản quản trị.",
         },
         {
           status: 401,
-          headers: {
-            "Cache-Control": "no-store",
-          },
+          headers: { "Cache-Control": "no-store" },
         },
       );
     }
@@ -26,34 +23,28 @@ export async function GET(request: NextRequest) {
     return NextResponse.json(
       {
         success: true,
-        account: {
+        data: {
           id: account.id,
-          hoTen: account.ho_ten,
+          ho_ten: account.ho_ten,
           email: account.email,
-          vaiTro: account.vai_tro,
+          so_dien_thoai: account.so_dien_thoai,
+          vai_tro: account.vai_tro,
         },
       },
       {
         status: 200,
-        headers: {
-          "Cache-Control": "no-store",
-        },
+        headers: { "Cache-Control": "no-store" },
       },
     );
   } catch (error) {
-    console.error("[ADMIN ME]", error);
+    console.error("[ADMIN ACCOUNT]", error);
 
     return NextResponse.json(
       {
         success: false,
-        message: "Không thể kiểm tra phiên đăng nhập",
+        message: "Không thể xác thực tài khoản.",
       },
-      {
-        status: 500,
-        headers: {
-          "Cache-Control": "no-store",
-        },
-      },
+      { status: 500 },
     );
   }
 }

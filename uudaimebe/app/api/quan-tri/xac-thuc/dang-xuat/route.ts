@@ -1,19 +1,20 @@
-import { NextResponse } from "next/server";
-import { destroySession } from "@/lib/auth/session";
+import { NextResponse, connection } from "next/server";
+import { logoutAdmin } from "@/server/quan-tri";
 
 export async function POST() {
+  await connection();
+
   try {
-    await destroySession();
+    await logoutAdmin();
 
     return NextResponse.json(
       {
         success: true,
-        message: "Đăng xuất thành công",
+        message: "Đăng xuất thành công.",
       },
       {
-        headers: {
-          "Cache-Control": "no-store",
-        },
+        status: 200,
+        headers: { "Cache-Control": "no-store" },
       },
     );
   } catch (error) {
@@ -22,7 +23,7 @@ export async function POST() {
     return NextResponse.json(
       {
         success: false,
-        message: "Không thể đăng xuất",
+        message: "Không thể đăng xuất.",
       },
       { status: 500 },
     );
