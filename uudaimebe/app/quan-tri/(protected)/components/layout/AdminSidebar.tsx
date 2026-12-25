@@ -41,11 +41,6 @@ const navigationGroups = [
         icon: "gallery-vertical",
       },
       {
-        label: "Quyền lợi thẻ",
-        href: "/quan-tri/quyen-loi-the",
-        icon: "gift",
-      },
-      {
         label: "Sản phẩm",
         href: "/quan-tri/san-pham",
         icon: "package",
@@ -59,11 +54,6 @@ const navigationGroups = [
         label: "Đơn giao hàng",
         href: "/quan-tri/don-giao-hang",
         icon: "shopping-bag",
-      },
-      {
-        label: "Giao hàng",
-        href: "/quan-tri/giao-hang",
-        icon: "truck",
       },
       {
         label: "Nhân viên",
@@ -90,10 +80,8 @@ type MenuIconName =
   | "users"
   | "credit-card"
   | "gallery-vertical"
-  | "gift"
   | "package"
   | "shopping-bag"
-  | "truck"
   | "user-round-cog"
   | "history";
 
@@ -146,12 +134,6 @@ function MenuIcon({ name }: { name: MenuIconName }) {
         <path d="M10 7h4M10 11h4M10 15h4" />
       </>
     ),
-    gift: (
-      <>
-        <rect x="3" y="8" width="18" height="13" rx="1" />
-        <path d="M12 8v13M3 12h18M12 8H7.5a2.5 2.5 0 1 1 2.5-2.5V8Zm0 0h4.5A2.5 2.5 0 1 0 14 5.5V8Z" />
-      </>
-    ),
     package: (
       <>
         <path d="m12 3 9 5-9 5-9-5 9-5Z" />
@@ -162,13 +144,6 @@ function MenuIcon({ name }: { name: MenuIconName }) {
       <>
         <path d="M5 8h14l1 13H4L5 8Z" />
         <path d="M9 8V6a3 3 0 0 1 6 0v2" />
-      </>
-    ),
-    truck: (
-      <>
-        <path d="M3 6h11v12H3zM14 10h4l3 4v4h-7z" />
-        <circle cx="7.5" cy="18" r="2" />
-        <circle cx="17.5" cy="18" r="2" />
       </>
     ),
     "user-round-cog": (

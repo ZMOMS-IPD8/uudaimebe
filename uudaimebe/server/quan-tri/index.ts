@@ -85,6 +85,15 @@ export {
 
 export { updateAdminOrderShipping } from "./don-giao-hang/mutations";
 
+export type {
+  DeliveryOrderStatus,
+  AdminDeliveryOrder,
+  AdminDeliveryOrderDetail,
+  AdminDeliveryOrderWithDetails,
+  AdminDeliveryOrderFilters,
+  AdminShippingInput,
+} from "./don-giao-hang/types";
+
 export {
   getAdminStaff,
   getAdminStaffById,

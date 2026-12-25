@@ -1,6 +1,6 @@
 import "server-only";
 
-import { ensureAdmin, execute, queryOne } from "../shared";
+import { ensureAdmin, queryOne } from "../shared";
 
 import type { AdminShippingInput } from "./types";
 
@@ -10,16 +10,24 @@ export async function updateAdminOrderShipping(
 ) {
   await ensureAdmin();
 
-  if (!input.don_vi_van_chuyen.trim()) {
+  const donViVanChuyen = input.don_vi_van_chuyen?.trim();
+  const maVanDon = input.ma_van_don?.trim();
+
+  if (!donViVanChuyen) {
     throw new Error("Vui lòng nhập đơn vị vận chuyển.");
   }
 
-  if (!input.ma_van_don.trim()) {
+  if (!maVanDon) {
     throw new Error("Vui lòng nhập mã vận đơn.");
   }
 
-  const order = await queryOne<{ trang_thai: string }>(
-    `SELECT trang_thai FROM don_giao_hang WHERE id = $1 LIMIT 1`,
+  const order = await queryOne<{ id: string; trang_thai: string }>(
+    `
+      SELECT id, trang_thai
+      FROM don_giao_hang
+      WHERE id = $1
+      LIMIT 1
+    `,
     [orderId],
   );
 
@@ -27,11 +35,13 @@ export async function updateAdminOrderShipping(
     throw new Error("Không tìm thấy đơn giao hàng.");
   }
 
-  if (!["da_xac_nhan", "dang_giao"].includes(order.trang_thai)) {
-    throw new Error("Đơn hàng chưa ở trạng thái được cập nhật vận chuyển.");
+  if (order.trang_thai !== "dang_giao") {
+    throw new Error(
+      "Chỉ được cập nhật thông tin vận chuyển khi đơn hàng đang giao.",
+    );
   }
 
-  await execute(
+  const updatedOrder = await queryOne<{ id: string }>(
     `
       UPDATE don_giao_hang
       SET
@@ -41,15 +51,25 @@ export async function updateAdminOrderShipping(
         ghi_chu_noi_bo = $4,
         ngay_cap_nhat = NOW()
       WHERE id = $5
+        AND trang_thai = 'dang_giao'
+      RETURNING id
     `,
     [
-      input.don_vi_van_chuyen.trim(),
-      input.ma_van_don.trim(),
-      input.ghi_chu_giao_hang ?? null,
-      input.ghi_chu_noi_bo ?? null,
+      donViVanChuyen,
+      maVanDon,
+      input.ghi_chu_giao_hang?.trim() || null,
+      input.ghi_chu_noi_bo?.trim() || null,
       orderId,
     ],
   );
 
-  return { success: true };
+  if (!updatedOrder) {
+    throw new Error(
+      "Trạng thái đơn hàng đã thay đổi. Vui lòng tải lại dữ liệu.",
+    );
+  }
+
+  return {
+    success: true,
+  };
 }

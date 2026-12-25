@@ -1,8 +1,21 @@
-import { connection } from "next/server";
-import { NextResponse } from "next/server";
+import { connection, NextResponse } from "next/server";
 
 import { requireAdminApi } from "@/lib/auth/admin-api";
 import { getAdminDeliveryOrders } from "@/server/quan-tri";
+
+import type {
+  AdminDeliveryOrderFilters,
+  DeliveryOrderStatus,
+} from "@/server/quan-tri/don-giao-hang/types";
+
+const DELIVERY_ORDER_STATUSES: DeliveryOrderStatus[] = [
+  "cho_xu_ly",
+  "da_xac_nhan",
+  "dang_giao",
+  "giao_thanh_cong",
+  "da_huy",
+  "tu_choi",
+];
 
 function isValidDate(value: string): boolean {
   if (!/^\d{4}-\d{2}-\d{2}$/.test(value)) {
@@ -13,6 +26,21 @@ function isValidDate(value: string): boolean {
 
   return (
     !Number.isNaN(date.getTime()) && date.toISOString().slice(0, 10) === value
+  );
+}
+
+function errorResponse(message: string, status: number) {
+  return NextResponse.json(
+    {
+      success: false,
+      message,
+    },
+    {
+      status,
+      headers: {
+        "Cache-Control": "no-store",
+      },
+    },
   );
 }
 
@@ -28,13 +56,16 @@ export async function GET(request: Request) {
   try {
     const { searchParams } = new URL(request.url);
 
-    const search = searchParams.get("search") ?? "";
+    const search = searchParams.get("search")?.trim() ?? "";
     const trangThai = searchParams.get("trangThai") ?? "";
     const tuNgay = searchParams.get("tuNgay") ?? "";
     const denNgay = searchParams.get("denNgay") ?? "";
 
-    const page = Number(searchParams.get("page") ?? 1);
-    const limit = Number(searchParams.get("limit") ?? 20);
+    const pageValue = searchParams.get("page");
+    const limitValue = searchParams.get("limit");
+
+    const page = pageValue === null ? 1 : Number(pageValue);
+    const limit = limitValue === null ? 20 : Number(limitValue);
 
     if (
       !Number.isInteger(page) ||
@@ -43,53 +74,41 @@ export async function GET(request: Request) {
       limit < 1 ||
       limit > 100
     ) {
-      return NextResponse.json(
-        {
-          success: false,
-          message: "Thông tin phân trang không hợp lệ.",
-        },
-        { status: 400 },
-      );
+      return errorResponse("Thông tin phân trang không hợp lệ.", 400);
+    }
+
+    if (
+      trangThai &&
+      !DELIVERY_ORDER_STATUSES.includes(trangThai as DeliveryOrderStatus)
+    ) {
+      return errorResponse("Trạng thái đơn hàng không hợp lệ.", 400);
     }
 
     if (tuNgay && !isValidDate(tuNgay)) {
-      return NextResponse.json(
-        {
-          success: false,
-          message: "Ngày bắt đầu không hợp lệ.",
-        },
-        { status: 400 },
-      );
+      return errorResponse("Ngày bắt đầu không hợp lệ.", 400);
     }
 
     if (denNgay && !isValidDate(denNgay)) {
-      return NextResponse.json(
-        {
-          success: false,
-          message: "Ngày kết thúc không hợp lệ.",
-        },
-        { status: 400 },
-      );
+      return errorResponse("Ngày kết thúc không hợp lệ.", 400);
     }
 
     if (tuNgay && denNgay && tuNgay > denNgay) {
-      return NextResponse.json(
-        {
-          success: false,
-          message: "Ngày bắt đầu không được lớn hơn ngày kết thúc.",
-        },
-        { status: 400 },
+      return errorResponse(
+        "Ngày bắt đầu không được lớn hơn ngày kết thúc.",
+        400,
       );
     }
 
-    const data = await getAdminDeliveryOrders({
+    const filters: AdminDeliveryOrderFilters = {
       search,
-      trangThai,
-      tuNgay,
-      denNgay,
+      trangThai: trangThai ? (trangThai as DeliveryOrderStatus) : undefined,
+      tuNgay: tuNgay || undefined,
+      denNgay: denNgay || undefined,
       page,
       limit,
-    });
+    };
+
+    const data = await getAdminDeliveryOrders(filters);
 
     return NextResponse.json(
       {
@@ -106,17 +125,6 @@ export async function GET(request: Request) {
   } catch (error) {
     console.error("[ADMIN API - DELIVERY ORDERS]", error);
 
-    return NextResponse.json(
-      {
-        success: false,
-        message: "Không thể tải danh sách đơn giao hàng.",
-      },
-      {
-        status: 500,
-        headers: {
-          "Cache-Control": "no-store",
-        },
-      },
-    );
+    return errorResponse("Không thể tải danh sách đơn giao hàng.", 500);
   }
 }
