@@ -9,9 +9,22 @@ export type AdminCardBenefit = {
   so_luong_da_dat: number;
   so_luong_da_giao: number;
   trang_thai: boolean;
-  ten_nguoi_nhan: string | null;
-  so_dien_thoai: string | null;
-  ten_mau_the: string | null;
+  ngay_tao: string;
+};
+
+export type AdminCardBenefitListParams = {
+  search?: string;
+  trangThai?: boolean;
+  page?: number;
+  limit?: number;
+};
+
+export type AdminCardBenefitListData = {
+  rows: AdminCardBenefit[];
+  total: number;
+  page: number;
+  limit: number;
+  totalPages: number;
 };
 
 export type UpdateAdminCardBenefitInput = {

@@ -1,104 +1,143 @@
-import "server-only";
+import { db } from "@/lib/db";
 
-import {
-  ensureAdmin,
-  getPagination,
-  getSearchValue,
-  queryRows,
-  queryOne,
-} from "../shared";
+import type {
+  AdminCardBenefit,
+  AdminCardBenefitListData,
+  AdminCardBenefitListParams,
+} from "./types";
 
-import type { AdminCardBenefit } from "./types";
+type BenefitRow = {
+  id: string;
+  the_thanh_vien_id: string;
+  san_pham_id: string | null;
+  ten_san_pham_luu: string | null;
+  ma_san_pham_luu: string | null;
+  anh_san_pham_luu: string | null;
+  so_luong: number | string | null;
+  so_luong_da_dat: number | string | null;
+  so_luong_da_giao: number | string | null;
+  trang_thai: boolean;
+  ngay_tao: string | Date | null;
+};
+
+const BENEFIT_SELECT = `
+  id,
+  the_thanh_vien_id,
+  san_pham_id,
+  ten_san_pham_luu,
+  ma_san_pham_luu,
+  anh_san_pham_luu,
+  so_luong,
+  so_luong_da_dat,
+  so_luong_da_giao,
+  trang_thai,
+  ngay_tao
+`;
+
+function normalizePagination(page?: number, limit?: number) {
+  const safePage =
+    Number.isInteger(page) && Number(page) > 0 ? Number(page) : 1;
+
+  const safeLimit =
+    Number.isInteger(limit) && Number(limit) > 0
+      ? Math.min(Number(limit), 100)
+      : 20;
+
+  return {
+    page: safePage,
+    limit: safeLimit,
+    offset: (safePage - 1) * safeLimit,
+  };
+}
+
+function mapBenefit(row: BenefitRow): AdminCardBenefit {
+  return {
+    id: String(row.id),
+    the_thanh_vien_id: String(row.the_thanh_vien_id),
+    san_pham_id: row.san_pham_id ? String(row.san_pham_id) : null,
+    ten_san_pham_luu: String(row.ten_san_pham_luu ?? ""),
+    ma_san_pham_luu: row.ma_san_pham_luu,
+    anh_san_pham_luu: row.anh_san_pham_luu,
+    so_luong: Number(row.so_luong ?? 0),
+    so_luong_da_dat: Number(row.so_luong_da_dat ?? 0),
+    so_luong_da_giao: Number(row.so_luong_da_giao ?? 0),
+    trang_thai: Boolean(row.trang_thai),
+    ngay_tao: row.ngay_tao ? new Date(row.ngay_tao).toISOString() : "",
+  };
+}
 
 export async function getAdminCardBenefits(
-  options: {
-    search?: string;
-    trangThai?: boolean;
-    page?: number;
-    limit?: number;
-  } = {},
-) {
-  await ensureAdmin();
-
-  const { page, limit, offset } = getPagination(options.page, options.limit);
-  const search = getSearchValue(options.search);
+  params: AdminCardBenefitListParams = {},
+): Promise<AdminCardBenefitListData> {
+  const { page, limit, offset } = normalizePagination(
+    params.page,
+    params.limit,
+  );
 
   const conditions: string[] = [];
   const values: unknown[] = [];
 
-  if (search) {
-    values.push(`%${search}%`);
-    conditions.push(
-      `(q.ten_san_pham_luu ILIKE $${values.length} OR tk.ho_ten ILIKE $${values.length} OR tk.so_dien_thoai ILIKE $${values.length})`,
-    );
+  if (params.search?.trim()) {
+    values.push(`%${params.search.trim()}%`);
+    conditions.push(`ten_san_pham_luu ILIKE $${values.length}`);
   }
 
-  if (typeof options.trangThai === "boolean") {
-    values.push(options.trangThai);
-    conditions.push(`q.trang_thai = $${values.length}`);
+  if (typeof params.trangThai === "boolean") {
+    values.push(params.trangThai);
+    conditions.push(`trang_thai = $${values.length}`);
   }
 
-  const where = conditions.length ? `WHERE ${conditions.join(" AND ")}` : "";
+  const whereClause =
+    conditions.length > 0 ? `WHERE ${conditions.join(" AND ")}` : "";
 
-  const count = await queryOne<{ total: number }>(
+  const countResult = await db.query<{ total: string }>(
     `
-      SELECT COUNT(*)::int AS total
-      FROM quyen_loi_the_thanh_vien q
-      INNER JOIN the_thanh_vien t ON t.id = q.the_thanh_vien_id
-      INNER JOIN thanh_vien tv ON tv.id = t.thanh_vien_id
-      INNER JOIN tai_khoan tk ON tk.id = tv.tai_khoan_id
-      ${where}
+      SELECT COUNT(*)::text AS total
+      FROM public.quyen_loi_the_thanh_vien
+      ${whereClause}
     `,
     values,
   );
 
-  const rows = await queryRows<AdminCardBenefit>(
+  const total = Number(countResult.rows[0]?.total ?? 0);
+
+  const listValues = [...values, limit, offset];
+
+  const listResult = await db.query<BenefitRow>(
     `
-      SELECT
-        q.*,
-        tk.ho_ten AS ten_nguoi_nhan,
-        tk.so_dien_thoai,
-        COALESCE(t.ten_mau_the_luu, mt.ten_the) AS ten_mau_the
-      FROM quyen_loi_the_thanh_vien q
-      INNER JOIN the_thanh_vien t ON t.id = q.the_thanh_vien_id
-      INNER JOIN thanh_vien tv ON tv.id = t.thanh_vien_id
-      INNER JOIN tai_khoan tk ON tk.id = tv.tai_khoan_id
-      LEFT JOIN mau_the_thanh_vien mt ON mt.id = t.mau_the_id
-      ${where}
-      ORDER BY q.ngay_tao DESC
+      SELECT ${BENEFIT_SELECT}
+      FROM public.quyen_loi_the_thanh_vien
+      ${whereClause}
+      ORDER BY ngay_tao DESC NULLS LAST
       LIMIT $${values.length + 1}
       OFFSET $${values.length + 2}
     `,
-    [...values, limit, offset],
+    listValues,
   );
 
   return {
-    rows,
+    rows: listResult.rows.map(mapBenefit),
+    total,
     page,
     limit,
-    total: count?.total ?? 0,
-    totalPages: Math.ceil((count?.total ?? 0) / limit),
+    totalPages: Math.ceil(total / limit),
   };
 }
 
-export async function getAdminCardBenefitById(id: string) {
-  await ensureAdmin();
-
-  return queryOne<AdminCardBenefit>(
+export async function getAdminCardBenefitById(
+  id: string,
+): Promise<AdminCardBenefit | null> {
+  const result = await db.query<BenefitRow>(
     `
-      SELECT
-        q.*,
-        tk.ho_ten AS ten_nguoi_nhan,
-        tk.so_dien_thoai,
-        COALESCE(t.ten_mau_the_luu, mt.ten_the) AS ten_mau_the
-      FROM quyen_loi_the_thanh_vien q
-      INNER JOIN the_thanh_vien t ON t.id = q.the_thanh_vien_id
-      INNER JOIN thanh_vien tv ON tv.id = t.thanh_vien_id
-      INNER JOIN tai_khoan tk ON tk.id = tv.tai_khoan_id
-      LEFT JOIN mau_the_thanh_vien mt ON mt.id = t.mau_the_id
-      WHERE q.id = $1
+      SELECT ${BENEFIT_SELECT}
+      FROM public.quyen_loi_the_thanh_vien
+      WHERE id = $1
       LIMIT 1
     `,
     [id],
   );
+
+  const row = result.rows[0];
+
+  return row ? mapBenefit(row) : null;
 }

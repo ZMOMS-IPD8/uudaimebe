@@ -1,8 +1,10 @@
 "use client";
 
+import Image from "next/image";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useState } from "react";
+import type { ReactNode } from "react";
 
 const navigationGroups = [
   {
@@ -10,7 +12,7 @@ const navigationGroups = [
     items: [
       {
         label: "Tổng quan hệ thống",
-        href: "/quan-tri",
+        href: "/quan-tri/dashboard",
         icon: "layout-dashboard",
       },
       {
@@ -80,9 +82,22 @@ const navigationGroups = [
       },
     ],
   },
-];
+] as const;
 
-function MenuIcon({ name }: { name: string }) {
+type MenuIconName =
+  | "layout-dashboard"
+  | "chart-no-axes-combined"
+  | "users"
+  | "credit-card"
+  | "gallery-vertical"
+  | "gift"
+  | "package"
+  | "shopping-bag"
+  | "truck"
+  | "user-round-cog"
+  | "history";
+
+function MenuIcon({ name }: { name: MenuIconName }) {
   const commonProps = {
     width: 19,
     height: 19,
@@ -92,9 +107,10 @@ function MenuIcon({ name }: { name: string }) {
     strokeWidth: 1.8,
     strokeLinecap: "round" as const,
     strokeLinejoin: "round" as const,
+    "aria-hidden": true as const,
   };
 
-  const icons: Record<string, React.ReactNode> = {
+  const icons: Record<MenuIconName, ReactNode> = {
     "layout-dashboard": (
       <>
         <rect x="3" y="3" width="7" height="9" rx="1" />
@@ -171,7 +187,7 @@ function MenuIcon({ name }: { name: string }) {
     ),
   };
 
-  return <svg {...commonProps}>{icons[name] ?? icons.package}</svg>;
+  return <svg {...commonProps}>{icons[name]}</svg>;
 }
 
 export default function AdminSidebar() {
@@ -179,29 +195,39 @@ export default function AdminSidebar() {
   const [mobileOpen, setMobileOpen] = useState(false);
 
   function isActive(href: string) {
-    if (href === "/quan-tri") {
-      return pathname === href;
-    }
-
     return pathname === href || pathname.startsWith(`${href}/`);
+  }
+
+  function closeMobileMenu() {
+    setMobileOpen(false);
   }
 
   return (
     <>
       <div className="fixed left-0 right-0 top-0 z-40 flex h-16 items-center justify-between border-b border-slate-200 bg-white px-4 lg:hidden">
-        <Link href="/quan-tri" className="flex items-center gap-2">
-          <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-[#D7407A] font-bold text-white">
-            Z
-          </div>
-          <span className="font-bold text-[#172B4D]">Ưu Đãi Mẹ Bé</span>
+        <Link
+          href="/quan-tri/dashboard"
+          onClick={closeMobileMenu}
+          className="flex min-w-0 items-center"
+          aria-label="Cộng Đồng Bầu - Trang tổng quan"
+        >
+          <Image
+            src="/logo-cdb.png"
+            alt="Cộng Đồng Bầu"
+            width={160}
+            height={48}
+            priority
+            className="h-10 w-auto object-contain"
+          />
         </Link>
 
         <button
           type="button"
           onClick={() => setMobileOpen((value) => !value)}
-          className="flex h-10 w-10 items-center justify-center rounded-lg border border-slate-200 text-slate-600"
+          className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg border border-slate-200 text-slate-600 transition-colors hover:bg-slate-50"
           aria-label={mobileOpen ? "Đóng menu" : "Mở menu"}
           aria-expanded={mobileOpen}
+          aria-controls="admin-sidebar-navigation"
         >
           {mobileOpen ? (
             <svg
@@ -211,6 +237,7 @@ export default function AdminSidebar() {
               fill="none"
               stroke="currentColor"
               strokeWidth="2"
+              strokeLinecap="round"
             >
               <path d="m18 6-12 12M6 6l12 12" />
             </svg>
@@ -222,6 +249,7 @@ export default function AdminSidebar() {
               fill="none"
               stroke="currentColor"
               strokeWidth="2"
+              strokeLinecap="round"
             >
               <path d="M4 6h16M4 12h16M4 18h16" />
             </svg>
@@ -233,27 +261,32 @@ export default function AdminSidebar() {
         <button
           type="button"
           aria-label="Đóng menu"
-          onClick={() => setMobileOpen(false)}
+          onClick={closeMobileMenu}
           className="fixed inset-0 z-40 bg-slate-950/40 lg:hidden"
         />
       )}
 
       <aside
+        id="admin-sidebar-navigation"
+        aria-label="Điều hướng quản trị"
         className={`fixed bottom-0 left-0 top-16 z-50 flex w-[260px] flex-col border-r border-slate-200 bg-white transition-transform duration-200 lg:top-0 lg:translate-x-0 ${
           mobileOpen ? "translate-x-0" : "-translate-x-full"
         }`}
       >
         <Link
-          href="/quan-tri"
-          className="hidden h-20 items-center gap-3 border-b border-slate-100 px-6 lg:flex"
+          href="/quan-tri/dashboard"
+          onClick={closeMobileMenu}
+          className="hidden h-20 items-center border-b border-slate-100 px-6 lg:flex"
+          aria-label="Cộng Đồng Bầu - Trang tổng quan"
         >
-          <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-[#D7407A] text-xl font-bold text-white">
-            Z
-          </div>
-          <div>
-            <p className="font-bold text-[#172B4D]">Ưu Đãi Mẹ Bé</p>
-            <p className="mt-0.5 text-xs text-slate-400">ADMIN PORTAL</p>
-          </div>
+          <Image
+            src="/logo-cdb.png"
+            alt="Cộng Đồng Bầu"
+            width={180}
+            height={54}
+            priority
+            className="h-12 w-auto object-contain"
+          />
         </Link>
 
         <div className="flex-1 space-y-7 overflow-y-auto px-3 py-6">
@@ -271,7 +304,8 @@ export default function AdminSidebar() {
                     <Link
                       key={item.href}
                       href={item.href}
-                      onClick={() => setMobileOpen(false)}
+                      onClick={closeMobileMenu}
+                      aria-current={active ? "page" : undefined}
                       className={`flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium transition-colors ${
                         active
                           ? "bg-[#FCE7EF] text-[#C52E69]"
@@ -280,6 +314,7 @@ export default function AdminSidebar() {
                     >
                       <MenuIcon name={item.icon} />
                       <span>{item.label}</span>
+
                       {active && (
                         <span className="ml-auto h-1.5 w-1.5 rounded-full bg-[#D7407A]" />
                       )}
@@ -294,10 +329,10 @@ export default function AdminSidebar() {
         <div className="border-t border-slate-100 p-4">
           <div className="rounded-xl bg-slate-50 p-3">
             <p className="text-xs font-semibold text-slate-700">
-              Khu vực quản trị
+              Cộng Đồng Bầu
             </p>
             <p className="mt-1 text-[11px] text-slate-400">
-              Chỉ dành cho tài khoản được cấp quyền
+              Khu vực dành cho tài khoản được cấp quyền quản trị
             </p>
           </div>
         </div>

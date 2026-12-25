@@ -16,16 +16,19 @@ export default function AdminPageHeader({
 }: Props) {
   return (
     <div className="mb-7 flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
-      <div>
-        <div className="mb-2 flex items-center gap-2 text-xs text-slate-400">
-          <Link href="/quan-tri" className="hover:text-[#D7407A]">
-            Quản trị
+      <div className="min-w-0">
+        <div className="mb-2 flex flex-wrap items-center gap-2 text-xs">
+          <Link
+            href="/quan-tri/dashboard"
+            className="font-semibold text-slate-500 transition-colors hover:text-[#D7407A]"
+          >
+            Cộng Đồng Bầu
           </Link>
 
           {breadcrumb && (
             <>
-              <span>/</span>
-              <span className="text-slate-500">{breadcrumb}</span>
+              <span className="text-slate-300">/</span>
+              <span className="font-medium text-slate-500">{breadcrumb}</span>
             </>
           )}
         </div>
@@ -42,7 +45,9 @@ export default function AdminPageHeader({
       </div>
 
       {actions && (
-        <div className="flex flex-wrap items-center gap-2">{actions}</div>
+        <div className="flex shrink-0 flex-wrap items-center gap-2">
+          {actions}
+        </div>
       )}
     </div>
   );

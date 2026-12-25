@@ -2,7 +2,6 @@ export type PriceValue = number | string;
 
 export interface MembershipTemplate {
   id: string;
-  ma_the: string;
   ten_the: string;
   slug: string;
   mo_ta: string | null;

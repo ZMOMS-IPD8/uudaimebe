@@ -6,7 +6,6 @@ import MemberDetailCard from "./MemberDetailCard";
 
 type CardTemplate = {
   id: string;
-  ma_the: string;
   ten_the: string;
   mo_ta: string | null;
   anh_the: string | null;
@@ -137,7 +136,7 @@ export default function ActivateMemberCardDialog({
         <div className="sticky top-0 z-10 flex items-start justify-between gap-4 border-b border-border bg-card px-5 py-4 sm:px-6">
           <div>
             <p className="text-xs font-semibold uppercase tracking-wider text-primary">
-              Ưu Đãi Mẹ Bé
+              Cộng Đồng Bầu
             </p>
             <h2
               id="activation-title"
@@ -299,10 +298,7 @@ export default function ActivateMemberCardDialog({
                           <div className="p-3">
                             <div className="flex items-start justify-between gap-2">
                               <div className="min-w-0">
-                                <p className="text-[10px] font-semibold tracking-wide text-primary">
-                                  {template.ma_the}
-                                </p>
-                                <p className="mt-1 text-sm font-bold text-text-primary">
+                                <p className="text-sm font-bold text-text-primary">
                                   {template.ten_the}
                                 </p>
                               </div>

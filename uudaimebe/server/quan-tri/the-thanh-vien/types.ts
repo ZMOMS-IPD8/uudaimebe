@@ -9,15 +9,22 @@ export type AdminMemberCard = {
   ho_ten: string;
   so_dien_thoai: string | null;
   ten_the: string;
-  ma_the: string;
   nguoi_kich_hoat_id: string | null;
   ten_nguoi_kich_hoat: string | null;
 };
 
 export type AdminMemberCardFilters = {
   search?: string;
+  soDienThoai?: string;
   trangThai?: string;
   mauTheId?: string;
+  tuNgayKichHoat?: string;
+  denNgayKichHoat?: string;
   page?: number;
   limit?: number;
+};
+
+export type AdminMemberCardTemplate = {
+  id: string;
+  ten_the: string;
 };

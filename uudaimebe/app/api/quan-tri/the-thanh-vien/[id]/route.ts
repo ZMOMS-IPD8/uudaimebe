@@ -16,14 +16,14 @@ type RouteContext = {
 const UUID_REGEX =
   /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 
+const MAX_REASON_LENGTH = 1000;
+
 export async function GET(_request: Request, { params }: RouteContext) {
   await connection();
 
   const { error } = await requireAdminApi();
 
-  if (error) {
-    return error;
-  }
+  if (error) return error;
 
   try {
     const { id } = await params;
@@ -70,7 +70,12 @@ export async function GET(_request: Request, { params }: RouteContext) {
         success: false,
         message: "Không thể tải thông tin thẻ thành viên.",
       },
-      { status: 500 },
+      {
+        status: 500,
+        headers: {
+          "Cache-Control": "no-store",
+        },
+      },
     );
   }
 }
@@ -80,9 +85,7 @@ export async function PATCH(request: Request, { params }: RouteContext) {
 
   const { error } = await requireAdminApi();
 
-  if (error) {
-    return error;
-  }
+  if (error) return error;
 
   try {
     const { id } = await params;
@@ -123,21 +126,29 @@ export async function PATCH(request: Request, { params }: RouteContext) {
 
     const input = body as Record<string, unknown>;
 
-    if (
-      Object.keys(input).length !== 1 ||
-      typeof input.reason !== "string" ||
-      !input.reason.trim()
-    ) {
+    if (Object.keys(input).length !== 1 || typeof input.reason !== "string") {
       return NextResponse.json(
         {
           success: false,
-          message: "Vui lòng cung cấp lý do hủy thẻ.",
+          message: "Dữ liệu hủy thẻ không hợp lệ.",
         },
         { status: 400 },
       );
     }
 
-    if (input.reason.trim().length > 1000) {
+    const reason = input.reason.trim();
+
+    if (!reason) {
+      return NextResponse.json(
+        {
+          success: false,
+          message: "Vui lòng nhập lý do hủy thẻ.",
+        },
+        { status: 400 },
+      );
+    }
+
+    if (reason.length > MAX_REASON_LENGTH) {
       return NextResponse.json(
         {
           success: false,
@@ -147,7 +158,7 @@ export async function PATCH(request: Request, { params }: RouteContext) {
       );
     }
 
-    await cancelAdminMemberCard(id, input.reason);
+    await cancelAdminMemberCard(id, reason);
 
     return NextResponse.json(
       {
@@ -164,18 +175,36 @@ export async function PATCH(request: Request, { params }: RouteContext) {
   } catch (error) {
     const message = error instanceof Error ? error.message : "";
 
+    if (message === "Không tìm thấy thẻ thành viên.") {
+      return NextResponse.json(
+        {
+          success: false,
+          message,
+        },
+        { status: 404 },
+      );
+    }
+
+    if (message === "Thẻ đã được hủy trước đó.") {
+      return NextResponse.json(
+        {
+          success: false,
+          message,
+        },
+        { status: 409 },
+      );
+    }
+
     if (
-      message === "Không tìm thấy thẻ thành viên." ||
-      message === "Thẻ đã được hủy trước đó."
+      message === "Vui lòng nhập lý do hủy thẻ." ||
+      message === "Lý do hủy không được vượt quá 1.000 ký tự."
     ) {
       return NextResponse.json(
         {
           success: false,
           message,
         },
-        {
-          status: message === "Không tìm thấy thẻ thành viên." ? 404 : 409,
-        },
+        { status: 400 },
       );
     }
 
@@ -186,7 +215,12 @@ export async function PATCH(request: Request, { params }: RouteContext) {
         success: false,
         message: "Không thể hủy thẻ thành viên.",
       },
-      { status: 500 },
+      {
+        status: 500,
+        headers: {
+          "Cache-Control": "no-store",
+        },
+      },
     );
   }
 }

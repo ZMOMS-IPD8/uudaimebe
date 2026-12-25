@@ -4,7 +4,6 @@ import { db } from "@/lib/db";
 
 export interface MembershipTemplate {
   id: string;
-  ma_the: string;
   ten_the: string;
   slug: string;
   mo_ta: string | null;
@@ -60,7 +59,6 @@ const PAGE_SIZE_MAX = 100;
 
 const MEMBERSHIP_TEMPLATE_FIELDS = `
   id,
-  ma_the,
   ten_the,
   slug,
   mo_ta,

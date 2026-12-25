@@ -23,6 +23,46 @@ export async function GET(request: Request) {
     const page = Number(searchParams.get("page") ?? 1);
     const limit = Number(searchParams.get("limit") ?? 20);
 
+    if (
+      !Number.isInteger(page) ||
+      page < 1 ||
+      !Number.isInteger(limit) ||
+      limit < 1 ||
+      limit > 100
+    ) {
+      return NextResponse.json(
+        {
+          success: false,
+          message: "Thông tin phân trang không hợp lệ.",
+        },
+        { status: 400 },
+      );
+    }
+
+    if (loaiThanhVien && !["me_bau", "me_bim"].includes(loaiThanhVien)) {
+      return NextResponse.json(
+        {
+          success: false,
+          message: "Loại thành viên không hợp lệ.",
+        },
+        { status: 400 },
+      );
+    }
+
+    if (
+      trangThaiParam !== null &&
+      trangThaiParam !== "true" &&
+      trangThaiParam !== "false"
+    ) {
+      return NextResponse.json(
+        {
+          success: false,
+          message: "Trạng thái thành viên không hợp lệ.",
+        },
+        { status: 400 },
+      );
+    }
+
     const trangThai =
       trangThaiParam === "true"
         ? true

@@ -1,212 +1,102 @@
-"use client";
+import Image from "next/image";
+import { Suspense } from "react";
+import { redirect } from "next/navigation";
 
-import { useState, type FormEvent } from "react";
-import { useRouter } from "next/navigation";
+import AuthLayout from "@/app/nhan-vien/(auth)/components/AuthLayout";
+import { getCurrentAdmin } from "@/server/quan-tri";
+import AdminLoginForm from "./components/AdminLoginForm";
 
-type LoginResponse = {
-  success: boolean;
-  message?: string;
-  data?: {
-    id: string;
-    ho_ten: string;
-    email: string | null;
-    so_dien_thoai: string | null;
-    vai_tro: string;
-  };
-};
+function AdminLoginLoading() {
+  return (
+    <AuthLayout>
+      <div className="space-y-5">
+        <div className="h-4 w-40 animate-pulse rounded bg-primary-light" />
+        <div className="h-9 w-64 animate-pulse rounded bg-background-tertiary" />
+        <div className="h-4 w-full animate-pulse rounded bg-background-tertiary" />
+        <div className="h-12 w-full animate-pulse rounded-xl bg-background-tertiary" />
+        <div className="h-12 w-full animate-pulse rounded-xl bg-primary-light" />
+      </div>
+    </AuthLayout>
+  );
+}
 
-export default function AdminLoginPage() {
-  const router = useRouter();
+async function AdminLoginContent() {
+  const admin = await getCurrentAdmin();
 
-  const [soDienThoai, setSoDienThoai] = useState("");
-  const [matKhau, setMatKhau] = useState("");
-  const [showPassword, setShowPassword] = useState(false);
-  const [loading, setLoading] = useState(false);
-  const [error, setError] = useState("");
-
-  async function handleSubmit(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-
-    const phone = soDienThoai.trim();
-
-    if (!phone || !matKhau) {
-      setError("Vui lòng nhập đầy đủ thông tin đăng nhập.");
-      return;
-    }
-
-    if (!/^0[35789]\d{8}$/.test(phone)) {
-      setError("Số điện thoại không hợp lệ.");
-      return;
-    }
-
-    setLoading(true);
-    setError("");
-
-    try {
-      const response = await fetch("/api/quan-tri/xac-thuc/dang-nhap", {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-        },
-        credentials: "same-origin",
-        cache: "no-store",
-        body: JSON.stringify({
-          soDienThoai: phone,
-          matKhau,
-        }),
-      });
-
-      const result: LoginResponse = await response.json();
-
-      if (!response.ok || !result.success) {
-        setError(
-          result.message || "Số điện thoại hoặc mật khẩu không chính xác.",
-        );
-        return;
-      }
-
-      if (result.data?.vai_tro !== "quan_tri") {
-        setError("Tài khoản không có quyền truy cập trang quản trị.");
-        return;
-      }
-
-      router.replace("/quan-tri");
-      router.refresh();
-    } catch {
-      setError("Không thể kết nối đến máy chủ. Vui lòng thử lại.");
-    } finally {
-      setLoading(false);
-    }
+  if (admin) {
+    redirect("/quan-tri");
   }
 
   return (
-    <main className="login-page">
-      <div className="login-decoration login-decoration-top" />
-      <div className="login-decoration login-decoration-bottom" />
-
-      <div className="login-card">
-        <section className="login-brand">
-          <div className="login-brand-decoration login-circle-one" />
-          <div className="login-brand-decoration login-circle-two" />
-          <div className="login-brand-decoration login-circle-three" />
-
-          <div className="login-logo">
-            <span className="login-logo-top">ƯU ĐÃI</span>
-            <span className="login-logo-bottom">MẸ BÉ</span>
-            <span className="login-logo-line" />
+    <AuthLayout>
+      <div className="mb-8">
+        <div className="mb-7 flex items-center gap-3 lg:hidden">
+          <div className="flex h-14 w-14 items-center justify-center rounded-2xl border border-border bg-white p-2 shadow-sm">
+            <Image
+              src="/logo-cdb.png"
+              alt="Logo Cộng Đồng Bầu"
+              width={48}
+              height={48}
+              priority
+              className="h-full w-full object-contain"
+            />
           </div>
 
-          <div className="login-brand-content">
-            <div className="login-brand-divider" />
-
-            <h1>
-              Quản lý
-              <br />
-              hệ thống
-            </h1>
-
-            <p>Hệ thống quản lý Ưu Đãi Mẹ Bé</p>
+          <div>
+            <p className="text-sm font-bold tracking-wide text-foreground">
+              CỘNG ĐỒNG BẦU
+            </p>
+            <p className="mt-1 text-[10px] font-semibold tracking-[0.13em] text-primary">
+              ƯU ĐÃI MẸ BÉ
+            </p>
           </div>
+        </div>
 
-          <div className="login-copyright login-copyright-brand">
-            © 2026 Ưu Đãi Mẹ Bé. Đã đăng ký bản quyền.
-          </div>
-        </section>
+        <p className="text-sm font-semibold uppercase tracking-[0.16em] text-primary">
+          QUẢN TRỊ HỆ THỐNG
+        </p>
 
-        <section className="login-form-section">
-          <div className="login-form-container">
-            <div className="login-mobile-logo">
-              <span className="login-logo-top">ƯU ĐÃI</span>
-              <span className="login-logo-bottom">MẸ BÉ</span>
-              <span className="login-logo-line" />
-            </div>
+        <h2 className="mt-3 text-3xl font-bold tracking-tight text-foreground">
+          Chào mừng trở lại!
+        </h2>
 
-            <div className="login-heading">
-              <span className="login-eyebrow">QUẢN TRỊ HỆ THỐNG</span>
-
-              <h2>Đăng nhập</h2>
-
-              <p>Vui lòng đăng nhập để tiếp tục.</p>
-            </div>
-
-            <form onSubmit={handleSubmit} className="login-form">
-              <div className="login-field">
-                <label htmlFor="soDienThoai">Số điện thoại</label>
-
-                <input
-                  id="soDienThoai"
-                  className="login-input"
-                  type="tel"
-                  inputMode="numeric"
-                  autoComplete="username"
-                  autoFocus
-                  value={soDienThoai}
-                  onChange={(event) => {
-                    setSoDienThoai(event.target.value);
-                    if (error) setError("");
-                  }}
-                  placeholder="Nhập số điện thoại"
-                  disabled={loading}
-                  maxLength={10}
-                  required
-                />
-              </div>
-
-              <div className="login-field">
-                <label htmlFor="matKhau">Mật khẩu</label>
-
-                <div className="login-password-wrapper">
-                  <input
-                    id="matKhau"
-                    className="login-input login-password-input"
-                    type={showPassword ? "text" : "password"}
-                    autoComplete="current-password"
-                    value={matKhau}
-                    onChange={(event) => {
-                      setMatKhau(event.target.value);
-                      if (error) setError("");
-                    }}
-                    placeholder="Nhập mật khẩu"
-                    disabled={loading}
-                    required
-                  />
-
-                  <button
-                    type="button"
-                    className="login-password-toggle"
-                    onClick={() => setShowPassword((current) => !current)}
-                    disabled={loading}
-                    aria-label={showPassword ? "Ẩn mật khẩu" : "Hiện mật khẩu"}
-                  >
-                    {showPassword ? "Ẩn" : "Hiện"}
-                  </button>
-                </div>
-              </div>
-
-              {error && (
-                <div className="login-error" role="alert">
-                  {error}
-                </div>
-              )}
-
-              <button type="submit" className="login-submit" disabled={loading}>
-                {loading ? (
-                  <>
-                    <span className="login-spinner" />
-                    Đang đăng nhập...
-                  </>
-                ) : (
-                  "Đăng nhập"
-                )}
-              </button>
-            </form>
-
-            <div className="login-footer">
-              <p>© 2026 Ưu Đãi Mẹ Bé. Đã đăng ký bản quyền.</p>
-            </div>
-          </div>
-        </section>
+        <p className="mt-3 text-sm leading-6 text-text-secondary">
+          Đăng nhập bằng tài khoản quản trị để quản lý thành viên, thẻ thành
+          viên, sản phẩm, quyền lợi và hoạt động vận hành của chương trình.
+        </p>
       </div>
-    </main>
+
+      <AdminLoginForm />
+
+      <div className="mt-8 border-t border-border pt-6 text-center">
+        <div className="flex items-center justify-center gap-2">
+          <Image
+            src="/logo-cdb.png"
+            alt="Cộng Đồng Bầu"
+            width={24}
+            height={24}
+            className="h-6 w-6 object-contain"
+          />
+
+          <span className="text-xs font-semibold text-foreground">
+            Cộng Đồng Bầu
+          </span>
+        </div>
+
+        <p className="mt-2 text-xs leading-5 text-text-muted">
+          © 2026 Ưu Đãi Mẹ Bé.
+          <br />
+          Hệ thống quản trị chương trình Cộng Đồng Bầu.
+        </p>
+      </div>
+    </AuthLayout>
+  );
+}
+
+export default function AdminLoginPage() {
+  return (
+    <Suspense fallback={<AdminLoginLoading />}>
+      <AdminLoginContent />
+    </Suspense>
   );
 }

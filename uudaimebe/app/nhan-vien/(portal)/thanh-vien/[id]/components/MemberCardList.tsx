@@ -260,6 +260,8 @@ export default function MemberCardList({ cards }: Props) {
           {sortedCards.map((card, index) => {
             const cardStatus = getCardStatus(card.trang_thai);
             const isActivated = card.trang_thai === "da_kich_hoat";
+            const cardName =
+              card.ten_mau_the_luu || card.ten_the || "Thẻ thành viên";
 
             return (
               <div key={card.id} className="p-4 sm:px-5">
@@ -274,7 +276,7 @@ export default function MemberCardList({ cards }: Props) {
                         <div className="min-w-0 flex-1">
                           <div className="flex flex-wrap items-center gap-2">
                             <h3 className="font-semibold text-text-primary">
-                              {card.ten_mau_the_luu || card.ten_the}
+                              {cardName}
                             </h3>
 
                             <span
@@ -285,7 +287,6 @@ export default function MemberCardList({ cards }: Props) {
                           </div>
 
                           <div className="mt-1 flex flex-wrap gap-x-4 gap-y-1 text-xs text-text-muted">
-                            <span>Mẫu: {card.ma_mau_the}</span>
                             <span>
                               Kích hoạt: {formatDateTime(card.ngay_kich_hoat)}
                             </span>
@@ -317,7 +318,7 @@ export default function MemberCardList({ cards }: Props) {
                       <div className="min-w-0">
                         <div className="flex flex-wrap items-center gap-2">
                           <h3 className="font-semibold text-text-primary">
-                            {card.ten_mau_the_luu || card.ten_the}
+                            {cardName}
                           </h3>
 
                           <span
@@ -328,7 +329,6 @@ export default function MemberCardList({ cards }: Props) {
                         </div>
 
                         <div className="mt-1 flex flex-wrap gap-x-4 gap-y-1 text-xs text-text-muted">
-                          <span>Mẫu: {card.ma_mau_the}</span>
                           <span>
                             Ngày kích hoạt:{" "}
                             {formatDateTime(card.ngay_kich_hoat)}

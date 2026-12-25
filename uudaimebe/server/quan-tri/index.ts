@@ -9,7 +9,7 @@ export {
 export {
   getAdminMembers,
   getAdminMemberById,
-  getAdminMemberCards as getAdminCardsByMemberId,
+  getAdminCardsByMemberId,
 } from "./thanh-vien/queries";
 
 export {
@@ -20,6 +20,7 @@ export {
 export {
   getAdminMemberCards,
   getAdminMemberCardById,
+  getAdminMemberCardTemplates,
 } from "./the-thanh-vien/queries";
 
 export { cancelAdminMemberCard } from "./the-thanh-vien/mutations";
@@ -33,8 +34,17 @@ export {
 export {
   createAdminCardTemplate,
   updateAdminCardTemplate,
+  updateAdminCardTemplateImages,
   setAdminTemplateProducts,
 } from "./mau-the-thanh-vien/mutations";
+
+export type {
+  AdminCardTemplate,
+  AdminCardTemplateInput,
+  AdminCardTemplateImageInput,
+  AdminTemplateProduct,
+  AdminTemplateProductInput,
+} from "./mau-the-thanh-vien/types";
 
 export {
   getAdminCardBenefits,
@@ -46,13 +56,27 @@ export {
   setAdminCardBenefitStatus,
 } from "./quyen-loi-the/mutations";
 
+export type {
+  AdminCardBenefit,
+  AdminCardBenefitListData,
+  AdminCardBenefitListParams,
+  UpdateAdminCardBenefitInput,
+} from "./quyen-loi-the/types";
+
 export { getAdminProducts, getAdminProductById } from "./san-pham/queries";
 
 export {
   createAdminProduct,
   updateAdminProduct,
+  updateAdminProductImages,
   setAdminProductStatus,
 } from "./san-pham/mutations";
+
+export type {
+  AdminProduct,
+  AdminProductInput,
+  AdminProductImageInput,
+} from "./san-pham/types";
 
 export {
   getAdminDeliveryOrders,

@@ -128,7 +128,7 @@ function DetailContent({ template }: { template: MembershipTemplateDetail }) {
   ];
 
   const contactMessage = encodeURIComponent(
-    `Xin chào, tôi muốn được tư vấn và hỗ trợ mua thẻ ${templateName} (Mã thẻ: ${template.ma_the}).`,
+    `Xin chào, tôi muốn được tư vấn và hỗ trợ mua thẻ ${templateName}.`,
   );
 
   const contactUrl = `${CONTACT_URL}${CONTACT_URL.includes("?") ? "&" : "?"}text=${contactMessage}`;
@@ -223,13 +223,9 @@ function DetailContent({ template }: { template: MembershipTemplateDetail }) {
           </div>
 
           <div className="min-w-0">
-            <div className="mb-3 flex flex-wrap items-center gap-2">
+            <div className="mb-3">
               <span className="rounded-full bg-pink-100 px-3 py-1.5 text-[10px] font-bold uppercase tracking-wide text-pink-700 sm:text-xs">
                 Thẻ thành viên Cộng Đồng Bầu
-              </span>
-
-              <span className="rounded-full bg-gray-100 px-3 py-1.5 text-[10px] font-medium text-gray-600 sm:text-xs">
-                Mã thẻ: {template.ma_the}
               </span>
             </div>
 

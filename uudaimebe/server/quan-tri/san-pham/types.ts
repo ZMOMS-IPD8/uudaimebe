@@ -24,3 +24,8 @@ export type AdminProductInput = {
   anh_phu?: string[];
   gia_niem_yet?: number;
 };
+
+export type AdminProductImageInput = {
+  anh_san_pham: string | null;
+  anh_phu: string[];
+};

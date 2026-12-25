@@ -33,8 +33,19 @@ const ALLOWED_FIELDS = [
   "trang_thai",
 ] as const;
 
-function isValidNullableString(value: unknown) {
-  return value === null || typeof value === "string";
+function isValidDate(value: string) {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(value)) {
+    return false;
+  }
+
+  const [year, month, day] = value.split("-").map(Number);
+  const date = new Date(Date.UTC(year, month - 1, day));
+
+  return (
+    date.getUTCFullYear() === year &&
+    date.getUTCMonth() === month - 1 &&
+    date.getUTCDate() === day
+  );
 }
 
 function validateMemberInput(body: unknown): {
@@ -82,15 +93,32 @@ function validateMemberInput(body: unknown): {
   for (const field of [
     "email",
     "so_dien_thoai",
-    "ngay_du_sinh",
-    "ngay_sinh_cua_be",
     "tinh_thanh_dang_song",
     "ghi_chu",
   ]) {
-    if (input[field] !== undefined && !isValidNullableString(input[field])) {
+    if (
+      input[field] !== undefined &&
+      input[field] !== null &&
+      typeof input[field] !== "string"
+    ) {
       return {
         data: null,
         message: `Dữ liệu trường ${field} không hợp lệ.`,
+      };
+    }
+  }
+
+  for (const field of ["ngay_du_sinh", "ngay_sinh_cua_be"]) {
+    const value = input[field];
+
+    if (
+      value !== undefined &&
+      value !== null &&
+      (typeof value !== "string" || !isValidDate(value))
+    ) {
+      return {
+        data: null,
+        message: `Ngày tại trường ${field} không hợp lệ.`,
       };
     }
   }
@@ -113,10 +141,57 @@ function validateMemberInput(body: unknown): {
     };
   }
 
+  if (
+    input.email !== undefined &&
+    typeof input.email === "string" &&
+    input.email.trim() &&
+    !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(input.email.trim())
+  ) {
+    return {
+      data: null,
+      message: "Địa chỉ email không hợp lệ.",
+    };
+  }
+
   return {
     data: input as UpdateAdminMemberInput,
     message: null,
   };
+}
+
+function validateMemberDates(
+  input: UpdateAdminMemberInput,
+  current: {
+    loai_thanh_vien: string | null;
+    ngay_du_sinh: string | null;
+    ngay_sinh_cua_be: string | null;
+  },
+) {
+  const type = input.loai_thanh_vien ?? current.loai_thanh_vien;
+
+  const dueDate =
+    input.ngay_du_sinh !== undefined
+      ? input.ngay_du_sinh
+      : current.ngay_du_sinh;
+
+  const babyDate =
+    input.ngay_sinh_cua_be !== undefined
+      ? input.ngay_sinh_cua_be
+      : current.ngay_sinh_cua_be;
+
+  if (type === "me_bau" && !dueDate) {
+    return "Mẹ bầu bắt buộc phải có ngày dự sinh.";
+  }
+
+  if (type === "me_bim" && !babyDate) {
+    return "Mẹ bỉm bắt buộc phải có ngày sinh của bé.";
+  }
+
+  if (type !== "me_bau" && type !== "me_bim") {
+    return "Loại thành viên chưa hợp lệ.";
+  }
+
+  return null;
 }
 
 export async function GET(_request: Request, { params }: RouteContext) {
@@ -232,6 +307,29 @@ export async function PATCH(request: Request, { params }: RouteContext) {
     }
 
     const input = validation.data;
+    const current = await getAdminMemberById(id);
+
+    if (!current) {
+      return NextResponse.json(
+        {
+          success: false,
+          message: "Không tìm thấy thành viên.",
+        },
+        { status: 404 },
+      );
+    }
+
+    const dateError = validateMemberDates(input, current);
+
+    if (dateError) {
+      return NextResponse.json(
+        {
+          success: false,
+          message: dateError,
+        },
+        { status: 400 },
+      );
+    }
 
     if (
       Object.keys(input).length === 1 &&

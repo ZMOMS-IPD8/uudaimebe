@@ -1,10 +1,10 @@
-import { connection } from "next/server";
-import { NextResponse } from "next/server";
+import { connection, NextResponse } from "next/server";
 
 import { requireAdminApi } from "@/lib/auth/admin-api";
 import {
   getAdminProductById,
   updateAdminProduct,
+  updateAdminProductImages,
   setAdminProductStatus,
 } from "@/server/quan-tri";
 
@@ -30,6 +30,17 @@ const ALLOWED_FIELDS = [
   "anh_phu",
   "gia_niem_yet",
 ];
+
+const IMAGE_FIELDS = ["anh_san_pham", "anh_phu"];
+
+function jsonResponse(body: Record<string, unknown>, status = 200) {
+  return NextResponse.json(body, {
+    status,
+    headers: {
+      "Cache-Control": "no-store",
+    },
+  });
+}
 
 function validateProductInput(input: Record<string, unknown>): string | null {
   if (typeof input.ten_san_pham !== "string" || !input.ten_san_pham.trim()) {
@@ -65,13 +76,33 @@ function validateProductInput(input: Record<string, unknown>): string | null {
   if (
     input.gia_niem_yet !== undefined &&
     (typeof input.gia_niem_yet !== "number" ||
-      !Number.isFinite(input.gia_niem_yet) ||
+      !Number.isSafeInteger(input.gia_niem_yet) ||
       input.gia_niem_yet < 0)
   ) {
     return "Giá niêm yết không hợp lệ.";
   }
 
   return null;
+}
+
+function validateAllowedFields(input: Record<string, unknown>): string | null {
+  const invalidField = Object.keys(input).find(
+    (key) => !ALLOWED_FIELDS.includes(key),
+  );
+
+  return invalidField
+    ? `Trường dữ liệu không được hỗ trợ: ${invalidField}.`
+    : null;
+}
+
+async function getValidProductId(params: RouteContext["params"]) {
+  const { id } = await params;
+
+  if (!UUID_REGEX.test(id)) {
+    return null;
+  }
+
+  return id;
 }
 
 export async function GET(_request: Request, { params }: RouteContext) {
@@ -84,51 +115,43 @@ export async function GET(_request: Request, { params }: RouteContext) {
   }
 
   try {
-    const { id } = await params;
+    const id = await getValidProductId(params);
 
-    if (!UUID_REGEX.test(id)) {
-      return NextResponse.json(
+    if (!id) {
+      return jsonResponse(
         {
           success: false,
-          message: "Mã sản phẩm không hợp lệ.",
+          message: "ID sản phẩm không hợp lệ.",
         },
-        { status: 400 },
+        400,
       );
     }
 
     const product = await getAdminProductById(id);
 
     if (!product) {
-      return NextResponse.json(
+      return jsonResponse(
         {
           success: false,
           message: "Không tìm thấy sản phẩm.",
         },
-        { status: 404 },
+        404,
       );
     }
 
-    return NextResponse.json(
-      {
-        success: true,
-        data: product,
-      },
-      {
-        status: 200,
-        headers: {
-          "Cache-Control": "no-store",
-        },
-      },
-    );
+    return jsonResponse({
+      success: true,
+      data: product,
+    });
   } catch (error) {
     console.error("[ADMIN API - PRODUCT DETAIL]", error);
 
-    return NextResponse.json(
+    return jsonResponse(
       {
         success: false,
         message: "Không thể tải thông tin sản phẩm.",
       },
-      { status: 500 },
+      500,
     );
   }
 }
@@ -143,15 +166,15 @@ export async function PATCH(request: Request, { params }: RouteContext) {
   }
 
   try {
-    const { id } = await params;
+    const id = await getValidProductId(params);
 
-    if (!UUID_REGEX.test(id)) {
-      return NextResponse.json(
+    if (!id) {
+      return jsonResponse(
         {
           success: false,
-          message: "Mã sản phẩm không hợp lệ.",
+          message: "ID sản phẩm không hợp lệ.",
         },
-        { status: 400 },
+        400,
       );
     }
 
@@ -160,48 +183,46 @@ export async function PATCH(request: Request, { params }: RouteContext) {
     try {
       body = await request.json();
     } catch {
-      return NextResponse.json(
+      return jsonResponse(
         {
           success: false,
           message: "Dữ liệu JSON không hợp lệ.",
         },
-        { status: 400 },
+        400,
       );
     }
 
     if (!body || typeof body !== "object" || Array.isArray(body)) {
-      return NextResponse.json(
+      return jsonResponse(
         {
           success: false,
           message: "Dữ liệu sản phẩm không hợp lệ.",
         },
-        { status: 400 },
+        400,
       );
     }
 
     const input = body as Record<string, unknown>;
 
     if (Object.keys(input).length === 0) {
-      return NextResponse.json(
+      return jsonResponse(
         {
           success: false,
           message: "Vui lòng cung cấp thông tin cần cập nhật.",
         },
-        { status: 400 },
+        400,
       );
     }
 
-    const invalidField = Object.keys(input).find(
-      (key) => !ALLOWED_FIELDS.includes(key),
-    );
+    const allowedFieldsError = validateAllowedFields(input);
 
-    if (invalidField) {
-      return NextResponse.json(
+    if (allowedFieldsError) {
+      return jsonResponse(
         {
           success: false,
-          message: `Trường dữ liệu không được hỗ trợ: ${invalidField}.`,
+          message: allowedFieldsError,
         },
-        { status: 400 },
+        400,
       );
     }
 
@@ -210,69 +231,130 @@ export async function PATCH(request: Request, { params }: RouteContext) {
       typeof input.trang_thai === "boolean"
     ) {
       await setAdminProductStatus(id, input.trang_thai);
-    } else {
-      const validation = validateProductInput(input);
 
-      if (validation) {
-        return NextResponse.json(
+      return jsonResponse({
+        success: true,
+        message: "Cập nhật trạng thái sản phẩm thành công.",
+      });
+    }
+
+    const isImageOnlyUpdate = Object.keys(input).every((key) =>
+      IMAGE_FIELDS.includes(key),
+    );
+
+    if (isImageOnlyUpdate) {
+      if (
+        input.anh_san_pham !== undefined &&
+        input.anh_san_pham !== null &&
+        typeof input.anh_san_pham !== "string"
+      ) {
+        return jsonResponse(
           {
             success: false,
-            message: validation,
+            message: "Ảnh đại diện sản phẩm không hợp lệ.",
           },
-          { status: 400 },
+          400,
         );
       }
 
-      await updateAdminProduct(id, input as unknown as AdminProductInput);
+      if (
+        input.anh_phu !== undefined &&
+        (!Array.isArray(input.anh_phu) ||
+          !input.anh_phu.every((item) => typeof item === "string"))
+      ) {
+        return jsonResponse(
+          {
+            success: false,
+            message: "Danh sách ảnh phụ không hợp lệ.",
+          },
+          400,
+        );
+      }
+
+      const currentProduct = await getAdminProductById(id);
+
+      if (!currentProduct) {
+        return jsonResponse(
+          {
+            success: false,
+            message: "Không tìm thấy sản phẩm.",
+          },
+          404,
+        );
+      }
+
+      await updateAdminProductImages(id, {
+        anh_san_pham:
+          input.anh_san_pham === undefined
+            ? currentProduct.anh_san_pham
+            : (input.anh_san_pham as string | null),
+        anh_phu:
+          input.anh_phu === undefined
+            ? currentProduct.anh_phu
+            : (input.anh_phu as string[]),
+      });
+
+      return jsonResponse({
+        success: true,
+        message: "Cập nhật hình ảnh sản phẩm thành công.",
+      });
     }
 
-    return NextResponse.json(
-      {
-        success: true,
-        message: "Cập nhật sản phẩm thành công.",
-      },
-      {
-        status: 200,
-        headers: {
-          "Cache-Control": "no-store",
+    const validation = validateProductInput(input);
+
+    if (validation) {
+      return jsonResponse(
+        {
+          success: false,
+          message: validation,
         },
-      },
-    );
+        400,
+      );
+    }
+
+    await updateAdminProduct(id, input as unknown as AdminProductInput);
+
+    return jsonResponse({
+      success: true,
+      message: "Cập nhật sản phẩm thành công.",
+    });
   } catch (error) {
     const message = error instanceof Error ? error.message : "";
 
     if (message === "Không tìm thấy sản phẩm.") {
-      return NextResponse.json(
+      return jsonResponse(
         {
           success: false,
           message,
         },
-        { status: 404 },
+        404,
       );
     }
 
     if (
       message === "Tên sản phẩm không được để trống." ||
       message === "Slug không được để trống." ||
-      message === "Giá niêm yết không hợp lệ."
+      message === "Giá niêm yết không hợp lệ." ||
+      message === "Trạng thái sản phẩm không hợp lệ." ||
+      message === "Danh sách ảnh bổ sung không hợp lệ."
     ) {
-      return NextResponse.json(
+      return jsonResponse(
         {
           success: false,
           message,
         },
-        { status: 400 },
+        400,
       );
     }
 
     console.error("[ADMIN API - UPDATE PRODUCT]", error);
 
-    return NextResponse.json(
+    return jsonResponse(
       {
         success: false,
         message: "Không thể cập nhật sản phẩm.",
       },
-      { status: 500 },
+      500,
     );
   }
 }

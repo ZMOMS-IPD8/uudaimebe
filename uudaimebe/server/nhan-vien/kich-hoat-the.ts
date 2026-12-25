@@ -37,10 +37,8 @@ export type MemberPhoneCheckResult = {
     | "CHUA_CO_NGUOI_PHU_TRACH"
     | "NGUOI_PHU_TRACH_HIEN_TAI"
     | "DA_CO_NGUOI_PHU_TRACH_KHAC";
-
   message: string;
   coTheTiepTuc: boolean;
-
   thanhVien?: {
     id: string;
     ho_ten: string;
@@ -56,7 +54,6 @@ export type MemberPhoneCheckResult = {
 
 export type ActiveCardTemplate = {
   id: string;
-  ma_the: string;
   ten_the: string;
   mo_ta: string | null;
   anh_the: string | null;
@@ -310,7 +307,6 @@ export async function getActiveCardTemplates(): Promise<ActiveCardTemplate[]> {
     `
       SELECT
         id,
-        ma_the,
         ten_the,
         mo_ta,
         anh_the,
@@ -481,7 +477,7 @@ export async function activateMemberCard(
 
     const templateResult = await client.query(
       `
-        SELECT id, ten_the, ma_the
+        SELECT id, ten_the
         FROM public.mau_the_thanh_vien
         WHERE id = $1
           AND trang_thai = TRUE

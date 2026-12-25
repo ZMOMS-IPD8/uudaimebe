@@ -14,7 +14,6 @@ type ActivatedCard = {
   id: string;
   ten_mau_the_luu: string | null;
   ten_the: string;
-  ma_the: string | null;
   anh_the: string | null;
   trang_thai: string;
   ngay_kich_hoat: string | null;
@@ -337,7 +336,6 @@ export default function OrderManagerDetail({
                         "—"
                       }
                     />
-                    <Info label="Mã thẻ" value={activatedCard.ma_the ?? "—"} />
                     <Info
                       label="Trạng thái kích hoạt"
                       value={activatedCard.trang_thai || "—"}

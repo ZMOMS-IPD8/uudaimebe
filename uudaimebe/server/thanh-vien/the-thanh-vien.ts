@@ -21,7 +21,6 @@ export type MemberActivatedCard = {
   id: string;
   mau_the_id: string;
   ten_the: string;
-  ma_mau_the: string;
   anh_the: string | null;
   anh_bia: string | null;
   ngay_kich_hoat: Date | null;
@@ -29,8 +28,6 @@ export type MemberActivatedCard = {
   anh_minh_chung_kich_hoat: string | null;
   so_luong_quyen_loi: number;
   so_luong_san_pham_con_lai: number;
-
-  // Thông tin kiểm soát đặt hàng
   co_don_hang: boolean;
   trang_thai_don_hang: string | null;
 };
@@ -44,7 +41,6 @@ type CardRow = {
   id: string;
   mau_the_id: string;
   ten_the: string;
-  ma_mau_the: string;
   anh_the: string | null;
   anh_bia: string | null;
   ngay_kich_hoat: Date | null;
@@ -151,7 +147,6 @@ function mapCard(
     id: row.id,
     mau_the_id: row.mau_the_id,
     ten_the: row.ten_the,
-    ma_mau_the: row.ma_mau_the,
     anh_the: row.anh_the,
     anh_bia: row.anh_bia,
     ngay_kich_hoat: row.ngay_kich_hoat,
@@ -177,21 +172,18 @@ const CARD_SELECT = `
       NULLIF(tt.ten_mau_the_luu, ''),
       mt.ten_the
     ) AS ten_the,
-    mt.ma_the AS ma_mau_the,
     mt.anh_the,
     mt.anh_bia,
     tt.ngay_kich_hoat,
     tt.trang_thai,
     tt.anh_minh_chung_kich_hoat,
     tt.ghi_chu,
-
     EXISTS (
       SELECT 1
       FROM public.don_giao_hang dh
       WHERE dh.the_thanh_vien_id = tt.id
         AND dh.trang_thai NOT IN ('da_huy', 'tu_choi')
     ) AS co_don_hang,
-
     (
       SELECT dh.trang_thai
       FROM public.don_giao_hang dh
@@ -200,7 +192,6 @@ const CARD_SELECT = `
       ORDER BY dh.ngay_tao DESC, dh.id DESC
       LIMIT 1
     ) AS trang_thai_don_hang
-
   FROM public.the_thanh_vien tt
   INNER JOIN public.mau_the_thanh_vien mt
     ON mt.id = tt.mau_the_id
@@ -240,7 +231,6 @@ export async function getMemberActivatedCards(): Promise<
       id: detail.id,
       mau_the_id: detail.mau_the_id,
       ten_the: detail.ten_the,
-      ma_mau_the: detail.ma_mau_the,
       anh_the: detail.anh_the,
       anh_bia: detail.anh_bia,
       ngay_kich_hoat: detail.ngay_kich_hoat,

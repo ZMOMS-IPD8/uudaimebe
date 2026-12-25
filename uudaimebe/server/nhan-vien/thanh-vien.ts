@@ -58,7 +58,6 @@ export type MemberDetail = {
     ghi_chu: string | null;
     ly_do_huy: string | null;
     ten_the: string;
-    ma_mau_the: string;
     quyen_loi: MemberBenefit[];
   }>;
 };
@@ -72,7 +71,6 @@ function normalizePagination(input: MemberSearchInput) {
   );
 
   const maxPage = Math.floor(Number.MAX_SAFE_INTEGER / moiTrang);
-
   const trang = Math.min(requestedPage, maxPage);
 
   return {
@@ -96,7 +94,6 @@ export async function searchMembers(input: MemberSearchInput = {}) {
   }
 
   const { trang, moiTrang, offset } = normalizePagination(input);
-
   const tuKhoa = String(input.tuKhoa ?? "").trim();
 
   const conditions: string[] = [
@@ -125,7 +122,6 @@ export async function searchMembers(input: MemberSearchInput = {}) {
 
   if (typeof input.trangThai === "boolean") {
     params.push(input.trangThai);
-
     conditions.push(`tv.trang_thai = $${params.length}`);
   }
 
@@ -143,7 +139,6 @@ export async function searchMembers(input: MemberSearchInput = {}) {
   );
 
   const tong = Number(countResult.rows[0]?.tong ?? 0);
-
   const listParams = [...params, moiTrang, offset];
 
   const result = await db.query(
@@ -258,8 +253,7 @@ export async function getMemberDetail(
         ttv.anh_minh_chung_kich_hoat,
         ttv.ghi_chu,
         ttv.ly_do_huy,
-        mt.ten_the,
-        mt.ma_the AS ma_mau_the
+        mt.ten_the
       FROM public.the_thanh_vien ttv
       INNER JOIN public.mau_the_thanh_vien mt
         ON mt.id = ttv.mau_the_id
@@ -304,7 +298,6 @@ export async function getMemberDetail(
 
     for (const benefit of entitlementResult.rows) {
       const cardId = benefit.the_thanh_vien_id;
-
       const currentBenefits = benefitsByCard.get(cardId) ?? [];
 
       currentBenefits.push({

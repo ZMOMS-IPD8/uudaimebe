@@ -15,12 +15,34 @@ export type AdminMember = {
   ngay_tao: string;
 };
 
+export type AdminMemberCard = {
+  id: string;
+  trang_thai: string;
+  ngay_kich_hoat: string | null;
+  ngay_tao: string;
+  ten_mau_the_luu: string | null;
+  ten_the: string | null;
+};
+
 export type AdminMemberFilters = {
   search?: string;
   loaiThanhVien?: string;
   trangThai?: boolean;
   page?: number;
   limit?: number;
+};
+
+export type AdminMemberListData = {
+  rows: AdminMember[];
+  page: number;
+  limit: number;
+  total: number;
+  totalPages: number;
+};
+
+export type AdminMemberDetailData = {
+  member: AdminMember;
+  cards: AdminMemberCard[];
 };
 
 export type UpdateAdminMemberInput = {

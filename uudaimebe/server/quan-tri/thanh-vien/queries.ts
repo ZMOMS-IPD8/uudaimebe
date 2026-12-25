@@ -8,7 +8,7 @@ import {
   queryOne,
 } from "../shared";
 
-import type { AdminMember, AdminMemberFilters } from "./types";
+import type { AdminMember, AdminMemberCard, AdminMemberFilters } from "./types";
 
 export async function getAdminMembers(filters: AdminMemberFilters = {}) {
   await ensureAdmin();
@@ -22,7 +22,9 @@ export async function getAdminMembers(filters: AdminMemberFilters = {}) {
   if (search) {
     values.push(`%${search}%`);
     conditions.push(
-      `(tk.ho_ten ILIKE $${values.length} OR tk.so_dien_thoai ILIKE $${values.length} OR tk.email ILIKE $${values.length})`,
+      `(tk.ho_ten ILIKE $${values.length}
+        OR tk.so_dien_thoai ILIKE $${values.length}
+        OR tk.email ILIKE $${values.length})`,
     );
   }
 
@@ -42,7 +44,8 @@ export async function getAdminMembers(filters: AdminMemberFilters = {}) {
     `
       SELECT COUNT(*)::int AS total
       FROM thanh_vien tv
-      INNER JOIN tai_khoan tk ON tk.id = tv.tai_khoan_id
+      INNER JOIN tai_khoan tk
+        ON tk.id = tv.tai_khoan_id
       ${where}
     `,
     values,
@@ -66,8 +69,10 @@ export async function getAdminMembers(filters: AdminMemberFilters = {}) {
         nv.ho_ten AS ten_nhan_vien_phu_trach,
         tv.ngay_tao
       FROM thanh_vien tv
-      INNER JOIN tai_khoan tk ON tk.id = tv.tai_khoan_id
-      LEFT JOIN tai_khoan nv ON nv.id = tv.nhan_vien_phu_trach_id
+      INNER JOIN tai_khoan tk
+        ON tk.id = tv.tai_khoan_id
+      LEFT JOIN tai_khoan nv
+        ON nv.id = tv.nhan_vien_phu_trach_id
       ${where}
       ORDER BY tv.ngay_tao DESC
       LIMIT $${values.length + 1}
@@ -76,12 +81,14 @@ export async function getAdminMembers(filters: AdminMemberFilters = {}) {
     [...values, limit, offset],
   );
 
+  const total = count?.total ?? 0;
+
   return {
     rows,
     page,
     limit,
-    total: count?.total ?? 0,
-    totalPages: Math.ceil((count?.total ?? 0) / limit),
+    total,
+    totalPages: Math.ceil(total / limit),
   };
 }
 
@@ -106,8 +113,10 @@ export async function getAdminMemberById(id: string) {
         nv.ho_ten AS ten_nhan_vien_phu_trach,
         tv.ngay_tao
       FROM thanh_vien tv
-      INNER JOIN tai_khoan tk ON tk.id = tv.tai_khoan_id
-      LEFT JOIN tai_khoan nv ON nv.id = tv.nhan_vien_phu_trach_id
+      INNER JOIN tai_khoan tk
+        ON tk.id = tv.tai_khoan_id
+      LEFT JOIN tai_khoan nv
+        ON nv.id = tv.nhan_vien_phu_trach_id
       WHERE tv.id = $1
       LIMIT 1
     `,
@@ -115,10 +124,10 @@ export async function getAdminMemberById(id: string) {
   );
 }
 
-export async function getAdminMemberCards(memberId: string) {
+export async function getAdminCardsByMemberId(memberId: string) {
   await ensureAdmin();
 
-  return queryRows(
+  return queryRows<AdminMemberCard>(
     `
       SELECT
         t.id,
@@ -126,10 +135,10 @@ export async function getAdminMemberCards(memberId: string) {
         t.ngay_kich_hoat,
         t.ngay_tao,
         t.ten_mau_the_luu,
-        m.ten_the,
-        m.ma_the
+        m.ten_the
       FROM the_thanh_vien t
-      LEFT JOIN mau_the_thanh_vien m ON m.id = t.mau_the_id
+      LEFT JOIN mau_the_thanh_vien m
+        ON m.id = t.mau_the_id
       WHERE t.thanh_vien_id = $1
       ORDER BY t.ngay_tao DESC
     `,

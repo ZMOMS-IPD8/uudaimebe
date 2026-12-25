@@ -32,7 +32,6 @@ type StatusFilter = "all" | "active" | "inactive";
 
 type CardTemplate = {
   id: string;
-  ma_the: string;
   ten_the: string;
   mo_ta: string | null;
   anh_the: string | null;

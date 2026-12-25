@@ -112,25 +112,31 @@ function ActivityItem({ activity }: { activity: Activity }) {
 }
 
 export default function MemberActivity({ member }: Props) {
-  const activities: Activity[] = [
-    {
-      id: "member-created",
-      title: "Tạo hồ sơ thành viên",
-      description: "Hồ sơ thành viên được ghi nhận trên hệ thống.",
-      date: member.ngay_tao,
-      type: "created" as const,
-    },
-    ...member.the_thanh_vien
-      .filter((card) => card.ngay_kich_hoat)
-      .map((card) => ({
-        id: card.id,
+  const createdActivity: Activity = {
+    id: "member-created",
+    title: "Tạo hồ sơ thành viên",
+    description: "Hồ sơ thành viên được ghi nhận trên hệ thống.",
+    date: member.ngay_tao,
+    type: "created",
+  };
+
+  const activationActivities: Activity[] = member.the_thanh_vien
+    .filter((card) => Boolean(card.ngay_kich_hoat))
+    .map((card) => {
+      const cardName = card.ten_mau_the_luu || card.ten_the || "Thẻ thành viên";
+
+      return {
+        id: `card-activated-${card.id}`,
         title: "Kích hoạt thẻ thành viên",
-        description: `Kích hoạt mẫu thẻ ${
-          card.ten_mau_the_luu || card.ten_the
-        } (${card.ma_mau_the}).`,
+        description: `Đã kích hoạt mẫu thẻ ${cardName}.`,
         date: card.ngay_kich_hoat,
-        type: "activated" as const,
-      })),
+        type: "activated",
+      };
+    });
+
+  const activities: Activity[] = [
+    createdActivity,
+    ...activationActivities,
   ].sort((a, b) => {
     const dateA = a.date ? new Date(a.date).getTime() : 0;
     const dateB = b.date ? new Date(b.date).getTime() : 0;
@@ -138,10 +144,7 @@ export default function MemberActivity({ member }: Props) {
     return dateB - dateA;
   });
 
-  const activationCount = activities.filter(
-    (activity) => activity.type === "activated",
-  ).length;
-
+  const activationCount = activationActivities.length;
   const recentActivities = activities.slice(0, 3);
   const hasMoreActivities = activities.length > 3;
   const latestActivity = activities[0];
@@ -153,7 +156,7 @@ export default function MemberActivity({ member }: Props) {
           <div>
             <h2 className="font-bold text-text-primary">Lịch sử hoạt động</h2>
             <p className="mt-1 text-xs text-text-muted">
-              Theo dõi quá trình tham gia và sử dụng thẻ của khách hàng.
+              Theo dõi quá trình tham gia và kích hoạt thẻ của khách hàng.
             </p>
           </div>
 
