@@ -19,37 +19,37 @@ const STATUS_CONFIG: Record<
     label: "Chờ xác nhận",
     color: "text-amber-700",
     background: "bg-amber-50",
-    description: "Đơn hàng đã được ghi nhận và đang chờ xác nhận.",
+    description: "Đơn giao hàng đã được ghi nhận và đang chờ xác nhận.",
   },
   da_xac_nhan: {
     label: "Đã xác nhận",
     color: "text-blue-700",
     background: "bg-blue-50",
-    description: "Đơn hàng đã được xác nhận và đang chuẩn bị giao.",
+    description: "Đơn giao hàng đã được xác nhận và đang chuẩn bị bàn giao.",
   },
   dang_giao: {
     label: "Đang giao hàng",
     color: "text-indigo-700",
     background: "bg-indigo-50",
-    description: "Đơn hàng đang được vận chuyển đến địa chỉ của bạn.",
+    description: "Đơn hàng đã được bàn giao cho đơn vị vận chuyển.",
   },
   giao_thanh_cong: {
     label: "Giao thành công",
     color: "text-emerald-700",
     background: "bg-emerald-50",
-    description: "Đơn hàng đã được giao thành công.",
+    description: "Đơn giao hàng đã được giao thành công đến người nhận.",
   },
   da_huy: {
     label: "Đã hủy",
     color: "text-gray-600",
     background: "bg-gray-100",
-    description: "Đơn hàng đã bị hủy.",
+    description: "Đơn giao hàng đã bị hủy.",
   },
   tu_choi: {
     label: "Đã từ chối",
     color: "text-red-700",
     background: "bg-red-50",
-    description: "Đơn hàng không được chấp nhận.",
+    description: "Đơn giao hàng đã bị từ chối.",
   },
 };
 
@@ -73,10 +73,10 @@ function formatDate(value: Date | string | null | undefined) {
 function getStatus(status: string) {
   return (
     STATUS_CONFIG[status] ?? {
-      label: status,
+      label: "Chưa xác định",
       color: "text-gray-600",
       background: "bg-gray-100",
-      description: "Thông tin trạng thái đơn hàng.",
+      description: "Chưa có thông tin trạng thái đơn giao hàng.",
     }
   );
 }
@@ -89,7 +89,7 @@ function InfoItem({
   value: string | null | undefined;
 }) {
   return (
-    <div>
+    <div className="min-w-0">
       <p className="text-xs text-[#9294a0]">{label}</p>
       <p className="mt-1 break-words text-sm font-medium text-[#20212a]">
         {value || "Chưa cập nhật"}
@@ -109,7 +109,7 @@ function SectionTitle({
     <div className="mb-5">
       <h2 className="text-base font-bold text-[#20212a]">{title}</h2>
       {description && (
-        <p className="mt-1 text-sm text-[#9294a0]">{description}</p>
+        <p className="mt-1 text-sm leading-5 text-[#9294a0]">{description}</p>
       )}
     </div>
   );
@@ -182,62 +182,82 @@ function TimelineItem({
 export default function OrderDetailUI({ order }: Props) {
   const status = getStatus(order.trang_thai);
 
-  const address = [order.dia_chi_cu_the, order.phuong_xa, order.tinh_thanh]
+  const address = [
+    order.dia_chi_cu_the,
+    order.chi_tiet_dia_chi,
+    order.phuong_xa,
+    order.tinh_thanh,
+  ]
     .filter(Boolean)
     .join(", ");
 
   const timeline = [
     {
-      title: "Đơn hàng được tạo",
+      title: "Đơn giao hàng được tạo",
       date: formatDate(order.ngay_tao),
       description: "Yêu cầu nhận quà của bạn đã được ghi nhận.",
       active: true,
     },
-    {
-      title: "Đơn hàng được xác nhận",
-      date: formatDate(order.ngay_xac_nhan),
-      description: "Đơn hàng được bộ phận xử lý xác nhận.",
-      active: Boolean(order.ngay_xac_nhan),
-    },
-    {
-      title: "Đơn hàng đang giao",
-      date: formatDate(order.ngay_gui_hang),
-      description: order.ma_van_don
-        ? `Đơn hàng đã được bàn giao cho đơn vị vận chuyển. Mã vận đơn: ${order.ma_van_don}`
-        : "Đơn hàng được bàn giao cho đơn vị vận chuyển.",
-      active: Boolean(order.ngay_gui_hang),
-    },
-    {
-      title: "Giao hàng thành công",
-      date: formatDate(order.ngay_giao_thanh_cong),
-      description: "Đơn hàng đã được giao đến người nhận.",
-      active: Boolean(order.ngay_giao_thanh_cong),
-    },
+    ...(order.ngay_xac_nhan
+      ? [
+          {
+            title: "Đơn giao hàng được xác nhận",
+            date: formatDate(order.ngay_xac_nhan),
+            description: "Đơn giao hàng đã được xác nhận.",
+            active: true,
+          },
+        ]
+      : []),
+    ...(order.ngay_gui_hang
+      ? [
+          {
+            title: "Đã bàn giao cho đơn vị vận chuyển",
+            date: formatDate(order.ngay_gui_hang),
+            description: order.ma_van_don
+              ? `Mã vận đơn: ${order.ma_van_don}`
+              : "Đơn hàng đã được bàn giao để giao đến người nhận.",
+            active: true,
+          },
+        ]
+      : []),
+    ...(order.ngay_giao_thanh_cong
+      ? [
+          {
+            title: "Giao hàng thành công",
+            date: formatDate(order.ngay_giao_thanh_cong),
+            description: "Đơn giao hàng đã được giao đến người nhận.",
+            active: true,
+          },
+        ]
+      : []),
+    ...(order.trang_thai === "da_huy"
+      ? [
+          {
+            title: "Đơn giao hàng đã hủy",
+            date: formatDate(order.ngay_huy),
+            description: order.ly_do_huy || "Đơn giao hàng đã được hủy.",
+            active: true,
+          },
+        ]
+      : []),
+    ...(order.trang_thai === "tu_choi"
+      ? [
+          {
+            title: "Đơn giao hàng bị từ chối",
+            date: formatDate(order.ngay_tu_choi),
+            description:
+              order.ly_do_tu_choi || "Đơn giao hàng không được chấp nhận.",
+            active: true,
+          },
+        ]
+      : []),
   ];
 
-  if (order.trang_thai === "da_huy") {
-    timeline.push({
-      title: "Đơn hàng đã hủy",
-      date: formatDate(order.ngay_huy),
-      description: order.ly_do_huy || "Đơn hàng đã được hủy.",
-      active: Boolean(order.ngay_huy),
-    });
-  }
-
-  if (order.trang_thai === "tu_choi") {
-    timeline.push({
-      title: "Đơn hàng bị từ chối",
-      date: formatDate(order.ngay_tu_choi),
-      description: order.ly_do_tu_choi || "Đơn hàng không được chấp nhận.",
-      active: Boolean(order.ngay_tu_choi),
-    });
-  }
-
   return (
-    <main className="min-h-full space-y-6">
+    <main className="min-w-0 space-y-6">
       <div>
         <Link
-          href="/thanh-vien/van-chuyen"
+          href="/thanh-vien/don-giao-hang"
           className="inline-flex items-center gap-2 text-sm font-medium text-[#9294a0] transition hover:text-[#d7407a]"
         >
           <svg
@@ -249,19 +269,19 @@ export default function OrderDetailUI({ order }: Props) {
           >
             <path d="m15 18-6-6 6-6" />
           </svg>
-          Quay lại danh sách đơn hàng
+          Quay lại danh sách đơn giao hàng
         </Link>
 
         <p className="mt-5 text-sm font-medium text-[#d7407a]">
-          Cộng Đồng Bầu / Đơn hàng
+          Cộng Đồng Bầu / Đơn giao hàng
         </p>
 
         <div className="mt-2 flex flex-col justify-between gap-4 sm:flex-row sm:items-start">
-          <div>
+          <div className="min-w-0">
             <h1 className="text-2xl font-bold tracking-tight text-[#20212a] sm:text-3xl">
-              Chi tiết đơn hàng
+              Chi tiết đơn giao hàng
             </h1>
-            <p className="mt-2 text-sm text-[#9294a0]">
+            <p className="mt-2 break-words text-sm text-[#9294a0]">
               Mã đơn:{" "}
               <span className="font-semibold text-[#20212a]">
                 {order.ma_don_giao}
@@ -270,7 +290,7 @@ export default function OrderDetailUI({ order }: Props) {
           </div>
 
           <span
-            className={`inline-flex w-fit items-center rounded-full px-4 py-2 text-sm font-semibold ${status.color} ${status.background}`}
+            className={`inline-flex w-fit shrink-0 items-center rounded-full px-4 py-2 text-sm font-semibold ${status.color} ${status.background}`}
           >
             {status.label}
           </span>
@@ -306,12 +326,12 @@ export default function OrderDetailUI({ order }: Props) {
         </div>
       </section>
 
-      <div className="grid gap-6 lg:grid-cols-3">
-        <div className="space-y-6 lg:col-span-2">
+      <div className="grid min-w-0 gap-6 lg:grid-cols-3">
+        <div className="min-w-0 space-y-6 lg:col-span-2">
           <section className="rounded-2xl border border-[#e7e7ec] bg-white p-5 sm:p-6">
             <SectionTitle
               title="Sản phẩm / Quà tặng"
-              description={`${order.tong_so_san_pham} sản phẩm · ${order.tong_so_luong} sản phẩm được nhận`}
+              description={`${order.tong_so_san_pham} loại sản phẩm · ${order.tong_so_luong} sản phẩm`}
             />
 
             <div className="divide-y divide-[#f1f2f5]">
@@ -343,7 +363,7 @@ export default function OrderDetailUI({ order }: Props) {
                   </div>
 
                   <div className="min-w-0 flex-1">
-                    <p className="text-sm font-semibold leading-6 text-[#20212a]">
+                    <p className="break-words text-sm font-semibold leading-6 text-[#20212a]">
                       {item.ten_san_pham}
                     </p>
                     <p className="mt-1 text-xs text-[#656775]">
@@ -358,7 +378,7 @@ export default function OrderDetailUI({ order }: Props) {
           <section className="rounded-2xl border border-[#e7e7ec] bg-white p-5 sm:p-6">
             <SectionTitle
               title="Thông tin giao hàng"
-              description="Địa chỉ và thông tin nhận quà của bạn."
+              description="Địa chỉ và thông tin người nhận quà."
             />
 
             <div className="grid gap-5 sm:grid-cols-2">
@@ -370,14 +390,6 @@ export default function OrderDetailUI({ order }: Props) {
               <div className="sm:col-span-2">
                 <InfoItem label="Địa chỉ nhận hàng" value={address} />
               </div>
-              {order.chi_tiet_dia_chi && (
-                <div className="sm:col-span-2">
-                  <InfoItem
-                    label="Chi tiết địa chỉ"
-                    value={order.chi_tiet_dia_chi}
-                  />
-                </div>
-              )}
               {order.ghi_chu_giao_hang && (
                 <div className="sm:col-span-2">
                   <InfoItem
@@ -392,8 +404,8 @@ export default function OrderDetailUI({ order }: Props) {
           {(order.don_vi_van_chuyen || order.ma_van_don) && (
             <section className="rounded-2xl border border-[#e7e7ec] bg-white p-5 sm:p-6">
               <SectionTitle
-                title="Thông tin vận chuyển"
-                description="Thông tin đơn vị vận chuyển và mã theo dõi."
+                title="Thông tin đơn vị vận chuyển"
+                description="Thông tin bàn giao và mã vận đơn của đơn hàng."
               />
 
               <div className="grid gap-5 sm:grid-cols-2">
@@ -413,17 +425,17 @@ export default function OrderDetailUI({ order }: Props) {
                   ? "Lý do hủy đơn"
                   : "Lý do từ chối đơn"}
               </h2>
-              <p className="mt-2 text-sm leading-6 text-red-700">
+              <p className="mt-2 break-words text-sm leading-6 text-red-700">
                 {order.ly_do_huy || order.ly_do_tu_choi}
               </p>
             </section>
           )}
         </div>
 
-        <div className="space-y-6">
+        <div className="min-w-0 space-y-6">
           <section className="rounded-2xl border border-[#e7e7ec] bg-white p-5 sm:p-6">
             <SectionTitle
-              title="Tiến trình đơn hàng"
+              title="Tiến trình đơn giao hàng"
               description="Các mốc xử lý được ghi nhận trên hệ thống."
             />
 
@@ -452,8 +464,8 @@ export default function OrderDetailUI({ order }: Props) {
                 value={formatDate(order.ngay_cap_nhat)}
               />
               <InfoItem
-                label="Số sản phẩm"
-                value={`${order.tong_so_san_pham} sản phẩm`}
+                label="Số loại sản phẩm"
+                value={`${order.tong_so_san_pham} loại`}
               />
               <InfoItem
                 label="Tổng số lượng"
@@ -476,9 +488,9 @@ export default function OrderDetailUI({ order }: Props) {
                   <path d="M12 11v5M12 8h.01" />
                 </svg>
               </div>
-              <div>
+              <div className="min-w-0">
                 <h3 className="text-sm font-bold text-[#a83265]">
-                  Cần hỗ trợ về đơn hàng?
+                  Cần hỗ trợ về đơn giao hàng?
                 </h3>
                 <p className="mt-1 text-xs leading-5 text-[#927985]">
                   Nếu cần hỗ trợ về quà tặng hoặc thông tin giao nhận, vui lòng

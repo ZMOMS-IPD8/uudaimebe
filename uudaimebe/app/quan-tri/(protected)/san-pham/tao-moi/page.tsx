@@ -1,18 +1,75 @@
-export default function CreateProductPage() {
-  return (
-    <div className="space-y-4">
-      <div>
-        <p className="text-xs font-medium text-slate-400">
-          Zmoms / Quản trị / Sản phẩm
-        </p>
-        <h1 className="text-2xl font-semibold text-slate-900">Thêm sản phẩm</h1>
-      </div>
+"use client";
 
-      <div className="rounded-xl border border-slate-200 bg-white p-6">
-        <p className="text-sm text-slate-500">
-          Chức năng tạo sản phẩm đang được hoàn thiện.
-        </p>
-      </div>
+import { useState } from "react";
+import { useRouter } from "next/navigation";
+
+import AdminPageHeader from "../../components/common/AdminPageHeader";
+import ProductForm from "../components/ProductForm";
+
+import type { ProductSubmitValues } from "../components/product-types";
+
+type CreateResponse = {
+  success: boolean;
+  data?: {
+    id: string;
+  };
+  message?: string;
+};
+
+export default function CreateProductPage() {
+  const router = useRouter();
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState("");
+
+  async function handleSubmit(values: ProductSubmitValues) {
+    if (loading) return;
+
+    setLoading(true);
+    setError("");
+
+    try {
+      const response = await fetch("/api/quan-tri/san-pham", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          Accept: "application/json",
+        },
+        credentials: "same-origin",
+        cache: "no-store",
+        body: JSON.stringify(values),
+      });
+
+      const result = (await response.json()) as CreateResponse;
+
+      if (!response.ok || !result.success || !result.data?.id) {
+        throw new Error(result.message || "Không thể tạo sản phẩm.");
+      }
+
+      router.push(`/quan-tri/san-pham/${result.data.id}`);
+      router.refresh();
+    } catch (err) {
+      setError(
+        err instanceof Error ? err.message : "Đã xảy ra lỗi khi tạo sản phẩm.",
+      );
+    } finally {
+      setLoading(false);
+    }
+  }
+
+  return (
+    <div className="space-y-6">
+      <AdminPageHeader
+        title="Thêm sản phẩm"
+        description="Thiết lập thông tin, giá niêm yết và hình ảnh cho sản phẩm mới."
+        breadcrumb="Sản phẩm / Thêm mới"
+      />
+
+      <ProductForm
+        submitLabel="Tạo sản phẩm"
+        loading={loading}
+        error={error}
+        onSubmit={handleSubmit}
+      />
     </div>
   );
 }

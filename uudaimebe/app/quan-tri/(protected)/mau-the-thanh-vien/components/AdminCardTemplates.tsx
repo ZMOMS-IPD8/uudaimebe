@@ -12,11 +12,13 @@ export default function AdminCardTemplates() {
     search,
     status,
     page,
+    limit,
     loading,
     error,
     handleSearch,
     handleStatusChange,
     handlePageChange,
+    handleLimitChange,
     handleRefresh,
   } = useAdminCardTemplates();
 
@@ -131,8 +133,9 @@ export default function AdminCardTemplates() {
           page={page}
           totalPages={data.totalPages}
           total={data.total}
-          limit={data.limit}
+          limit={limit}
           onPageChange={handlePageChange}
+          onLimitChange={handleLimitChange}
         />
       )}
     </div>

@@ -24,6 +24,7 @@ export async function POST(request: Request) {
     const file = formData.get("file");
     const storageModuleValue = formData.get("module");
     const category = formData.get("category");
+    const folder = formData.get("folder");
     const fileName = formData.get("fileName");
 
     if (!(file instanceof File)) {
@@ -46,18 +47,32 @@ export async function POST(request: Request) {
       );
     }
 
-    if (typeof category !== "string") {
+    const storageModule = storageModuleValue as StorageModule;
+
+    if (typeof category !== "string" || !category.trim()) {
       return NextResponse.json(
         { success: false, message: "Thiếu danh mục lưu trữ." },
         { status: 400 },
       );
     }
 
-    const storageModule = storageModuleValue as StorageModule;
-
     if (!STORAGE_CATEGORIES[storageModule].includes(category)) {
       return NextResponse.json(
         { success: false, message: "Danh mục lưu trữ không hợp lệ." },
+        { status: 400 },
+      );
+    }
+
+    if (typeof folder !== "string" || !folder.trim()) {
+      return NextResponse.json(
+        { success: false, message: "Thiếu folder lưu trữ." },
+        { status: 400 },
+      );
+    }
+
+    if (folder.trim().length > 200) {
+      return NextResponse.json(
+        { success: false, message: "Tên folder vượt quá giới hạn." },
         { status: 400 },
       );
     }
@@ -92,6 +107,7 @@ export async function POST(request: Request) {
     const path = createStoragePath({
       module: storageModule,
       category,
+      folder,
       fileName: safeFileName,
       contentType: file.type as keyof typeof STORAGE_ALLOWED_TYPES,
     });
@@ -142,9 +158,17 @@ export async function POST(request: Request) {
     return NextResponse.json(
       {
         success: false,
-        message: "Đã xảy ra lỗi khi tải hình ảnh lên.",
+        message:
+          error instanceof Error
+            ? error.message
+            : "Đã xảy ra lỗi khi tải hình ảnh lên.",
       },
-      { status: 500 },
+      {
+        status: 500,
+        headers: {
+          "Cache-Control": "no-store",
+        },
+      },
     );
   }
 }

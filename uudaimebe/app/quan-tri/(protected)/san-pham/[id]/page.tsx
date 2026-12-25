@@ -1,20 +1,33 @@
-export default function ProductDetailPage() {
-  return (
-    <div className="space-y-4">
-      <div>
-        <p className="text-xs font-medium text-slate-400">
-          Zmoms / Quản trị / Sản phẩm
-        </p>
-        <h1 className="text-2xl font-semibold text-slate-900">
-          Chi tiết sản phẩm
-        </h1>
-      </div>
+import { Suspense } from "react";
 
-      <div className="rounded-xl border border-slate-200 bg-white p-6">
-        <p className="text-sm text-slate-500">
-          Chức năng chi tiết sản phẩm đang được hoàn thiện.
-        </p>
+import ProductDetail from "../components/ProductDetail";
+
+type Props = {
+  params: Promise<{
+    id: string;
+  }>;
+};
+
+async function ProductDetailContent({ params }: Props) {
+  const { id } = await params;
+
+  return <ProductDetail id={id} />;
+}
+
+function LoadingFallback() {
+  return (
+    <div className="flex min-h-64 items-center justify-center">
+      <div className="text-sm text-slate-500">
+        Đang tải thông tin sản phẩm...
       </div>
     </div>
+  );
+}
+
+export default function ProductDetailPage({ params }: Props) {
+  return (
+    <Suspense fallback={<LoadingFallback />}>
+      <ProductDetailContent params={params} />
+    </Suspense>
   );
 }

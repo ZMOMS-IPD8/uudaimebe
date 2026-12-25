@@ -58,6 +58,7 @@ export default function AdminMemberCards() {
     handleCloseDetail,
     handleCancel,
     handlePageChange,
+    handleLimitChange,
     handleRefresh,
   } = useAdminMemberCards();
 
@@ -141,12 +142,12 @@ export default function AdminMemberCards() {
           </div>
 
           {listData && (
-            <div className="flex items-center gap-3">
+            <div className="flex flex-wrap items-center gap-3">
               <span className="text-xs font-medium text-slate-500">
                 {listData.total.toLocaleString("vi-VN")} thẻ
               </span>
 
-              <span className="h-4 w-px bg-slate-200" />
+              <span className="hidden h-4 w-px bg-slate-200 sm:block" />
 
               <span className="text-xs font-medium text-slate-500">
                 Trang {listData.page} / {Math.max(listData.totalPages, 1)}
@@ -156,7 +157,7 @@ export default function AdminMemberCards() {
                 type="button"
                 onClick={handleRefresh}
                 disabled={loading}
-                className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-slate-200 px-3 text-xs font-semibold text-slate-600 transition hover:border-[#D7407A] hover:text-[#D7407A] disabled:opacity-50"
+                className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-slate-200 px-3 text-xs font-semibold text-slate-600 transition hover:border-[#D7407A] hover:text-[#D7407A] disabled:cursor-not-allowed disabled:opacity-50"
               >
                 <svg
                   viewBox="0 0 24 24"
@@ -260,6 +261,7 @@ export default function AdminMemberCards() {
             limit={listData.limit}
             itemLabel="thẻ"
             onPageChange={handlePageChange}
+            onLimitChange={handleLimitChange}
           />
         )}
       </section>

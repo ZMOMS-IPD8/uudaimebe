@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
+import type { ReactNode } from "react";
 
 type DeliveryOrder = {
   id: string;
@@ -29,8 +30,8 @@ type DeliveryOrder = {
 
 type ApiResponse = {
   success: boolean;
-  code: string;
-  message: string;
+  code?: string;
+  message?: string;
   data: {
     items: DeliveryOrder[];
     total: number;
@@ -107,13 +108,14 @@ function formatDate(value: string | null) {
     year: "numeric",
     hour: "2-digit",
     minute: "2-digit",
+    timeZone: "Asia/Ho_Chi_Minh",
   }).format(date);
 }
 
 function getStatus(status: string) {
   return (
     STATUS_CONFIG[status] ?? {
-      label: status,
+      label: "Chưa xác định",
       color: "text-gray-600",
       background: "bg-gray-100",
       dot: "bg-gray-500",
@@ -122,7 +124,12 @@ function getStatus(status: string) {
 }
 
 function getAddress(order: DeliveryOrder) {
-  return [order.dia_chi_cu_the, order.phuong_xa, order.tinh_thanh]
+  return [
+    order.dia_chi_cu_the,
+    order.chi_tiet_dia_chi,
+    order.phuong_xa,
+    order.tinh_thanh,
+  ]
     .filter(Boolean)
     .join(", ");
 }
@@ -137,20 +144,20 @@ function StatCard({
   label: string;
   value: number;
   description: string;
-  icon: React.ReactNode;
+  icon: ReactNode;
   color: string;
 }) {
   return (
-    <div className="rounded-2xl border border-[#e7e7ec] bg-white p-5">
+    <div className="rounded-2xl border border-[#e7e7ec] bg-white p-4 sm:p-5">
       <div className="flex items-center justify-between gap-3">
-        <p className="text-sm font-medium text-[#656775]">{label}</p>
+        <p className="text-xs font-medium text-[#656775] sm:text-sm">{label}</p>
         <div
-          className={`flex h-10 w-10 items-center justify-center rounded-xl ${color}`}
+          className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-xl ${color}`}
         >
           {icon}
         </div>
       </div>
-      <p className="mt-4 text-3xl font-bold tracking-tight text-[#20212a]">
+      <p className="mt-4 text-2xl font-bold tracking-tight text-[#20212a] sm:text-3xl">
         {value}
       </p>
       <p className="mt-1 text-xs text-[#9294a0]">{description}</p>
@@ -171,23 +178,40 @@ function OrderStatus({ status }: { status: string }) {
   );
 }
 
-export default function VanChuyenPage() {
+function OrderListSkeleton() {
+  return (
+    <div className="space-y-4 p-5 sm:p-6">
+      {[1, 2, 3].map((item) => (
+        <div
+          key={item}
+          className="animate-pulse rounded-xl border border-[#e7e7ec] p-5"
+        >
+          <div className="h-4 w-36 rounded bg-gray-200" />
+          <div className="mt-4 h-3 w-2/3 rounded bg-gray-100" />
+          <div className="mt-3 h-3 w-1/2 rounded bg-gray-100" />
+        </div>
+      ))}
+    </div>
+  );
+}
+
+export default function MemberDeliveryOrdersPage() {
   const [orders, setOrders] = useState<DeliveryOrder[]>([]);
   const [filter, setFilter] = useState("tat_ca");
   const [loading, setLoading] = useState(true);
+  const [refreshing, setRefreshing] = useState(false);
   const [error, setError] = useState("");
 
-  const fetchOrders = useCallback(async () => {
-    setLoading(true);
-    setError("");
-
+  const loadOrders = useCallback(async (signal?: AbortSignal) => {
     try {
       const response = await fetch("/api/thanh-vien/don-giao-hang", {
         method: "GET",
+        credentials: "same-origin",
         cache: "no-store",
         headers: {
           Accept: "application/json",
         },
+        signal,
       });
 
       const result: ApiResponse = await response.json();
@@ -199,61 +223,41 @@ export default function VanChuyenPage() {
       }
 
       setOrders(result.data.items ?? []);
+      setError("");
     } catch (err) {
+      if (signal?.aborted) return;
+
       setError(
-        err instanceof Error ? err.message : "Đã xảy ra lỗi khi tải dữ liệu.",
+        err instanceof Error
+          ? err.message
+          : "Đã xảy ra lỗi khi tải danh sách đơn giao hàng.",
       );
     } finally {
-      setLoading(false);
+      if (!signal?.aborted) {
+        setLoading(false);
+        setRefreshing(false);
+      }
     }
   }, []);
 
   useEffect(() => {
-    let active = true;
+    const controller = new AbortController();
 
-    const loadOrders = async () => {
-      try {
-        const response = await fetch("/api/thanh-vien/don-giao-hang", {
-          method: "GET",
-          cache: "no-store",
-          headers: {
-            Accept: "application/json",
-          },
-        });
-
-        const result: ApiResponse = await response.json();
-
-        if (!response.ok || !result.success || !result.data) {
-          throw new Error(
-            result.message || "Không thể tải danh sách đơn giao hàng.",
-          );
-        }
-
-        if (active) {
-          setOrders(result.data.items ?? []);
-          setError("");
-        }
-      } catch (err) {
-        if (active) {
-          setError(
-            err instanceof Error
-              ? err.message
-              : "Đã xảy ra lỗi khi tải dữ liệu.",
-          );
-        }
-      } finally {
-        if (active) {
-          setLoading(false);
-        }
-      }
-    };
-
-    loadOrders();
+    const timer = window.setTimeout(() => {
+      void loadOrders(controller.signal);
+    }, 0);
 
     return () => {
-      active = false;
+      window.clearTimeout(timer);
+      controller.abort();
     };
-  }, []);
+  }, [loadOrders]);
+
+  const handleRefresh = useCallback(() => {
+    setRefreshing(true);
+    setError("");
+    void loadOrders();
+  }, [loadOrders]);
 
   const filteredOrders =
     filter === "tat_ca"
@@ -273,28 +277,29 @@ export default function VanChuyenPage() {
   ).length;
 
   return (
-    <main className="min-h-full space-y-6">
+    <main className="min-w-0 space-y-6">
       <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
         <div>
           <p className="text-sm font-medium text-[#d7407a]">
             Cộng Đồng Bầu / Thành viên
           </p>
           <h1 className="mt-2 text-2xl font-bold tracking-tight text-[#20212a] sm:text-3xl">
-            Quà tặng & vận chuyển
+            Đơn giao hàng
           </h1>
           <p className="mt-2 text-sm text-[#656775]">
-            Theo dõi các đơn hàng quà tặng từ thẻ thành viên của bạn.
+            Theo dõi trạng thái và thông tin giao nhận quà tặng từ thẻ thành
+            viên.
           </p>
         </div>
 
         <button
           type="button"
-          onClick={fetchOrders}
-          disabled={loading}
+          onClick={handleRefresh}
+          disabled={loading || refreshing}
           className="inline-flex h-11 items-center justify-center gap-2 rounded-xl border border-[#e7e7ec] bg-white px-4 text-sm font-semibold text-[#656775] transition hover:border-[#d7407a] hover:text-[#d7407a] disabled:cursor-not-allowed disabled:opacity-50"
         >
           <svg
-            className={`h-4 w-4 ${loading ? "animate-spin" : ""}`}
+            className={`h-4 w-4 ${refreshing ? "animate-spin" : ""}`}
             viewBox="0 0 24 24"
             fill="none"
             stroke="currentColor"
@@ -308,11 +313,11 @@ export default function VanChuyenPage() {
         </button>
       </div>
 
-      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
+      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 sm:gap-4 xl:grid-cols-4">
         <StatCard
-          label="Tổng đơn hàng"
+          label="Tổng đơn giao hàng"
           value={orders.length}
-          description="Tất cả đơn đã tạo"
+          description="Tất cả đơn đã tải"
           color="bg-[#fcebf2] text-[#d7407a]"
           icon={
             <svg
@@ -346,9 +351,9 @@ export default function VanChuyenPage() {
           }
         />
         <StatCard
-          label="Đang giao"
+          label="Đang giao hàng"
           value={shippingCount}
-          description="Đơn hàng đang vận chuyển"
+          description="Đơn đã bàn giao cho đơn vị giao hàng"
           color="bg-indigo-50 text-indigo-600"
           icon={
             <svg
@@ -366,9 +371,9 @@ export default function VanChuyenPage() {
           }
         />
         <StatCard
-          label="Đã giao thành công"
+          label="Giao thành công"
           value={deliveredCount}
-          description="Đơn hàng đã hoàn tất"
+          description="Đơn giao hàng đã hoàn tất"
           color="bg-emerald-50 text-emerald-600"
           icon={
             <svg
@@ -390,10 +395,10 @@ export default function VanChuyenPage() {
           <div className="flex flex-col justify-between gap-4 lg:flex-row lg:items-center">
             <div>
               <h2 className="text-lg font-bold text-[#20212a]">
-                Danh sách đơn hàng
+                Danh sách đơn giao hàng
               </h2>
               <p className="mt-1 text-sm text-[#9294a0]">
-                {orders.length} đơn hàng trong tài khoản
+                {orders.length} đơn giao hàng đã tải
               </p>
             </div>
 
@@ -417,18 +422,7 @@ export default function VanChuyenPage() {
         </div>
 
         {loading ? (
-          <div className="space-y-4 p-6">
-            {[1, 2, 3].map((item) => (
-              <div
-                key={item}
-                className="animate-pulse rounded-xl border border-[#e7e7ec] p-5"
-              >
-                <div className="h-4 w-36 rounded bg-gray-200" />
-                <div className="mt-4 h-3 w-2/3 rounded bg-gray-100" />
-                <div className="mt-3 h-3 w-1/2 rounded bg-gray-100" />
-              </div>
-            ))}
-          </div>
+          <OrderListSkeleton />
         ) : error ? (
           <div className="flex flex-col items-center px-6 py-16 text-center">
             <div className="flex h-14 w-14 items-center justify-center rounded-full bg-red-50 text-red-500">
@@ -444,12 +438,12 @@ export default function VanChuyenPage() {
               </svg>
             </div>
             <h3 className="mt-4 font-bold text-[#20212a]">
-              Không thể tải đơn hàng
+              Không thể tải đơn giao hàng
             </h3>
             <p className="mt-2 max-w-md text-sm text-[#656775]">{error}</p>
             <button
               type="button"
-              onClick={fetchOrders}
+              onClick={handleRefresh}
               className="mt-5 rounded-xl bg-[#d7407a] px-5 py-2.5 text-sm font-semibold text-white transition hover:bg-[#c33169]"
             >
               Thử lại
@@ -471,13 +465,13 @@ export default function VanChuyenPage() {
             </div>
             <h3 className="mt-4 font-bold text-[#20212a]">
               {orders.length === 0
-                ? "Bạn chưa có đơn hàng nào"
-                : "Không có đơn hàng phù hợp"}
+                ? "Bạn chưa có đơn giao hàng nào"
+                : "Không có đơn giao hàng phù hợp"}
             </h3>
             <p className="mt-2 max-w-sm text-sm leading-6 text-[#9294a0]">
               {orders.length === 0
-                ? "Các đơn hàng quà tặng được tạo từ thẻ thành viên đã kích hoạt sẽ hiển thị tại đây."
-                : "Thử chọn trạng thái khác để xem danh sách đơn hàng."}
+                ? "Các đơn giao hàng được tạo từ quyền lợi trên thẻ thành viên sẽ hiển thị tại đây."
+                : "Thử chọn trạng thái khác để xem danh sách đơn giao hàng."}
             </p>
           </div>
         ) : (
@@ -485,7 +479,7 @@ export default function VanChuyenPage() {
             {filteredOrders.map((order) => (
               <Link
                 key={order.id}
-                href={`/thanh-vien/van-chuyen/${encodeURIComponent(order.ma_don_giao)}`}
+                href={`/thanh-vien/don-giao-hang/${encodeURIComponent(order.ma_don_giao)}`}
                 className="block p-5 transition hover:bg-[#fff9fb] sm:p-6"
               >
                 <div className="flex flex-col justify-between gap-4 lg:flex-row lg:items-start">
@@ -499,69 +493,26 @@ export default function VanChuyenPage() {
 
                     <div className="mt-4 grid gap-3 sm:grid-cols-2">
                       <div className="flex items-start gap-2.5 text-sm text-[#656775]">
-                        <svg
-                          className="mt-0.5 h-4 w-4 shrink-0 text-[#9294a0]"
-                          viewBox="0 0 24 24"
-                          fill="none"
-                          stroke="currentColor"
-                          strokeWidth="1.8"
-                        >
-                          <circle cx="12" cy="8" r="4" />
-                          <path d="M5 21a7 7 0 0 1 14 0" />
-                        </svg>
-                        <span>
-                          Người nhận:{" "}
-                          <strong className="font-semibold text-[#20212a]">
-                            {order.ten_nguoi_nhan}
-                          </strong>
-                        </span>
+                        <span>Người nhận:</span>
+                        <strong className="break-words font-semibold text-[#20212a]">
+                          {order.ten_nguoi_nhan}
+                        </strong>
                       </div>
 
                       <div className="flex items-start gap-2.5 text-sm text-[#656775]">
-                        <svg
-                          className="mt-0.5 h-4 w-4 shrink-0 text-[#9294a0]"
-                          viewBox="0 0 24 24"
-                          fill="none"
-                          stroke="currentColor"
-                          strokeWidth="1.8"
-                        >
-                          <path d="M20 10c0 5-8 11-8 11S4 15 4 10a8 8 0 1 1 16 0Z" />
-                          <circle cx="12" cy="10" r="2.5" />
-                        </svg>
-                        <span className="line-clamp-2">
+                        <span>Địa chỉ:</span>
+                        <span className="line-clamp-2 break-words">
                           {getAddress(order) || "Chưa có địa chỉ"}
                         </span>
                       </div>
 
-                      <div className="flex items-center gap-2.5 text-sm text-[#656775]">
-                        <svg
-                          className="h-4 w-4 shrink-0 text-[#9294a0]"
-                          viewBox="0 0 24 24"
-                          fill="none"
-                          stroke="currentColor"
-                          strokeWidth="1.8"
-                        >
-                          <rect x="3" y="4" width="18" height="17" rx="2" />
-                          <path d="M16 2v4M8 2v4M3 10h18" />
-                        </svg>
-                        <span>Ngày đặt: {formatDate(order.ngay_tao)}</span>
+                      <div className="text-sm text-[#656775]">
+                        Ngày tạo: {formatDate(order.ngay_tao)}
                       </div>
 
-                      <div className="flex items-center gap-2.5 text-sm text-[#656775]">
-                        <svg
-                          className="h-4 w-4 shrink-0 text-[#9294a0]"
-                          viewBox="0 0 24 24"
-                          fill="none"
-                          stroke="currentColor"
-                          strokeWidth="1.8"
-                        >
-                          <path d="M3 6h18v12H3z" />
-                          <path d="M7 10h10M7 14h6" />
-                        </svg>
-                        <span>
-                          {order.tong_so_san_pham} sản phẩm ·{" "}
-                          {order.tong_so_luong} sản phẩm được nhận
-                        </span>
+                      <div className="text-sm text-[#656775]">
+                        {order.tong_so_san_pham} loại sản phẩm ·{" "}
+                        {order.tong_so_luong} sản phẩm
                       </div>
                     </div>
 

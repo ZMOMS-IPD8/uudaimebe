@@ -17,6 +17,7 @@ type Props = {
   total: number;
   limit: number;
   onPageChange: (page: number) => void;
+  onLimitChange: (limit: number) => void;
 };
 
 export default function CardTemplateTable({
@@ -27,6 +28,7 @@ export default function CardTemplateTable({
   total,
   limit,
   onPageChange,
+  onLimitChange,
 }: Props) {
   return (
     <div className="space-y-4">
@@ -118,7 +120,7 @@ export default function CardTemplateTable({
         ))}
       </AdminDataTable>
 
-      {!loading && totalPages > 0 && (
+      {!loading && total > 0 && (
         <AdminPagination
           page={page}
           totalPages={totalPages}
@@ -126,6 +128,7 @@ export default function CardTemplateTable({
           limit={limit}
           itemLabel="mẫu thẻ"
           onPageChange={onPageChange}
+          onLimitChange={onLimitChange}
         />
       )}
     </div>

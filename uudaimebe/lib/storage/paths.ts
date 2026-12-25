@@ -9,23 +9,47 @@ import {
 type CreateStoragePathInput = {
   module: StorageModule;
   category: string;
+  folder: string;
   fileName: string;
   contentType: keyof typeof STORAGE_ALLOWED_TYPES;
 };
 
-function slugifyFileName(value: string) {
+function slugify(value: string) {
   return value
     .normalize("NFD")
     .replace(/[\u0300-\u036f]/g, "")
     .toLowerCase()
     .replace(/[^a-z0-9]+/g, "-")
     .replace(/^-|-$/g, "")
-    .slice(0, 60);
+    .slice(0, 80);
+}
+
+function normalizeFolder(value: string) {
+  const folder = slugify(value);
+
+  if (!folder) {
+    throw new Error("Folder lưu trữ không hợp lệ.");
+  }
+
+  return folder;
+}
+
+function slugifyFileName(value: string) {
+  return (
+    value
+      .normalize("NFD")
+      .replace(/[\u0300-\u036f]/g, "")
+      .toLowerCase()
+      .replace(/[^a-z0-9]+/g, "-")
+      .replace(/^-|-$/g, "")
+      .slice(0, 60) || "image"
+  );
 }
 
 export function createStoragePath({
   module,
   category,
+  folder,
   fileName,
   contentType,
 }: CreateStoragePathInput) {
@@ -34,8 +58,15 @@ export function createStoragePath({
   }
 
   const extension = STORAGE_ALLOWED_TYPES[contentType];
-  const baseName = slugifyFileName(fileName.replace(/\.[^.]+$/, "")) || "image";
+
+  if (!extension) {
+    throw new Error("Định dạng hình ảnh không hợp lệ.");
+  }
+
+  const folderName = normalizeFolder(folder);
+  const baseName = slugifyFileName(fileName.replace(/\.[^.]+$/, ""));
+
   const uniqueName = `${baseName}-${randomUUID()}.${extension}`;
 
-  return `${module}/${category}/${uniqueName}`;
+  return `${module}/${folderName}/${category}/${uniqueName}`;
 }

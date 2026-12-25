@@ -5,6 +5,7 @@ import type { RefObject } from "react";
 
 type Props = {
   templateId: string;
+  templateSlug: string;
   initialCardImage: string | null;
   initialCoverImage: string | null;
   onUpdated: (images: {
@@ -23,11 +24,6 @@ type UploadResponse = {
     path: string;
     url: string;
   };
-};
-
-type UpdateResponse = {
-  success: boolean;
-  message?: string;
 };
 
 type ImageState = {
@@ -180,7 +176,6 @@ async function optimizeImage(file: File, field: ImageField): Promise<File> {
     );
 
     const outputWidth = Math.max(1, Math.round(width * scale));
-
     const outputHeight = Math.max(1, Math.round(height * scale));
 
     const canvas = document.createElement("canvas");
@@ -237,8 +232,21 @@ function getErrorMessage(value: unknown, fallback: string) {
   return fallback;
 }
 
+function isUploadResponse(value: unknown): value is UploadResponse {
+  if (!value || typeof value !== "object") return false;
+
+  const result = value as UploadResponse;
+
+  return (
+    result.success === true &&
+    typeof result.data?.url === "string" &&
+    result.data.url.length > 0
+  );
+}
+
 export default function CardTemplateImages({
   templateId,
+  templateSlug,
   initialCardImage,
   initialCoverImage,
   onUpdated,
@@ -298,7 +306,7 @@ export default function CardTemplateImages({
   function replaceImage(field: ImageField, value: ImageState) {
     const previousUrl = previewUrlsRef.current[field];
 
-    if (previousUrl) {
+    if (previousUrl && previousUrl !== value.url) {
       URL.revokeObjectURL(previousUrl);
     }
 
@@ -373,7 +381,6 @@ export default function CardTemplateImages({
 
     try {
       const optimizedFile = await optimizeImage(file, field);
-
       const previewUrl = URL.createObjectURL(optimizedFile);
 
       replaceImage(field, {
@@ -395,6 +402,10 @@ export default function CardTemplateImages({
   }
 
   async function uploadImage(field: ImageField, file: File): Promise<string> {
+    if (!templateSlug.trim()) {
+      throw new Error("Không tìm thấy slug của mẫu thẻ.");
+    }
+
     if (file.type !== "image/webp") {
       throw new Error("Ảnh chưa được tối ưu sang định dạng WebP.");
     }
@@ -408,6 +419,7 @@ export default function CardTemplateImages({
     formData.append("file", file);
     formData.append("module", "mau-the-thanh-vien");
     formData.append("category", field === "anh_the" ? "anh-the" : "anh-bia");
+    formData.append("folder", templateSlug);
     formData.append("fileName", file.name);
 
     const response = await fetch("/api/upload", {
@@ -418,25 +430,13 @@ export default function CardTemplateImages({
 
     const result: unknown = await response.json();
 
-    if (
-      !response.ok ||
-      !result ||
-      typeof result !== "object" ||
-      !("success" in result) ||
-      result.success !== true ||
-      !("data" in result) ||
-      !result.data ||
-      typeof result.data !== "object" ||
-      !("url" in result.data) ||
-      typeof result.data.url !== "string" ||
-      !result.data.url
-    ) {
+    if (!response.ok || !isUploadResponse(result)) {
       throw new Error(
         getErrorMessage(result, "Không thể tải hình ảnh lên Storage."),
       );
     }
 
-    return result.data.url;
+    return result.data!.url;
   }
 
   async function handleSave() {
@@ -445,6 +445,12 @@ export default function CardTemplateImages({
     if (!cardImage.dirty && !coverImage.dirty) {
       setMessage("Không có thay đổi hình ảnh.");
       setError("");
+      return;
+    }
+
+    if (!templateSlug.trim()) {
+      setError("Không tìm thấy slug của mẫu thẻ.");
+      setMessage("");
       return;
     }
 
@@ -534,7 +540,6 @@ export default function CardTemplateImages({
           : coverImage.url || null;
 
       replaceImage("anh_the", createImageState(finalCardImage));
-
       replaceImage("anh_bia", createImageState(finalCoverImage));
 
       clearFileInput("anh_the");
@@ -570,7 +575,6 @@ export default function CardTemplateImages({
     previewClass: string,
   ) {
     const isOptimizing = optimizingField === field;
-
     const isUploading = uploadingField === field;
 
     return (

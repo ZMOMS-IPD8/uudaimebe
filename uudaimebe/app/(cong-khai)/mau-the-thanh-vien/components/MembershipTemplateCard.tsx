@@ -208,14 +208,6 @@ export default function MembershipTemplateCard({
             </span>
           </div>
         )}
-
-        <span className="pointer-events-none absolute left-3 top-3 z-[2] inline-flex items-center rounded-full bg-white/95 px-3 py-1.5 text-[11px] font-semibold text-[#D7407A] shadow-sm backdrop-blur">
-          Thẻ thành viên Cộng Đồng Bầu
-        </span>
-
-        <span className="pointer-events-none absolute bottom-3 right-3 z-[2] flex h-8 min-w-8 items-center justify-center rounded-lg bg-white/95 px-2 text-xs font-bold text-[#D7407A] shadow-sm">
-          {String(index + 1).padStart(2, "0")}
-        </span>
       </div>
 
       <div className="flex flex-1 flex-col p-5">

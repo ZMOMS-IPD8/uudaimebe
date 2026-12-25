@@ -1,10 +1,15 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 
 import type { MemberApiResponse, MemberListData } from "./member-types";
 
-const PAGE_LIMIT = 20;
+const PAGE_SIZE_OPTIONS = [10, 20, 50, 100] as const;
+const DEFAULT_PAGE_SIZE = 10;
+
+function isValidPageSize(value: number) {
+  return PAGE_SIZE_OPTIONS.some((size) => size === value);
+}
 
 export function useAdminMembers() {
   const [searchInput, setSearchInput] = useState("");
@@ -16,6 +21,8 @@ export function useAdminMembers() {
   const [status, setStatus] = useState("");
 
   const [page, setPage] = useState(1);
+  const [limit, setLimit] = useState(DEFAULT_PAGE_SIZE);
+
   const [data, setData] = useState<MemberListData | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
@@ -24,27 +31,32 @@ export function useAdminMembers() {
   useEffect(() => {
     const controller = new AbortController();
 
-    const params = new URLSearchParams({
-      search,
-      loaiThanhVien: type,
-      page: String(page),
-      limit: String(PAGE_LIMIT),
-    });
+    async function loadMembers() {
+      try {
+        const params = new URLSearchParams({
+          search,
+          loaiThanhVien: type,
+          page: String(page),
+          limit: String(limit),
+        });
 
-    if (status !== "") {
-      params.set("trangThai", status);
-    }
+        if (status !== "") {
+          params.set("trangThai", status);
+        }
 
-    fetch(`/api/quan-tri/thanh-vien?${params.toString()}`, {
-      method: "GET",
-      credentials: "same-origin",
-      cache: "no-store",
-      headers: {
-        Accept: "application/json",
-      },
-      signal: controller.signal,
-    })
-      .then(async (response) => {
+        const response = await fetch(
+          `/api/quan-tri/thanh-vien?${params.toString()}`,
+          {
+            method: "GET",
+            credentials: "same-origin",
+            cache: "no-store",
+            headers: {
+              Accept: "application/json",
+            },
+            signal: controller.signal,
+          },
+        );
+
         const result =
           (await response.json()) as MemberApiResponse<MemberListData>;
 
@@ -54,15 +66,11 @@ export function useAdminMembers() {
           );
         }
 
-        return result.data;
-      })
-      .then((result) => {
         if (controller.signal.aborted) return;
 
-        setData(result);
+        setData(result.data);
         setError("");
-      })
-      .catch((err: unknown) => {
+      } catch (err) {
         if (controller.signal.aborted) return;
 
         setError(
@@ -70,58 +78,96 @@ export function useAdminMembers() {
             ? err.message
             : "Đã xảy ra lỗi khi tải danh sách thành viên.",
         );
-      })
-      .finally(() => {
+      } finally {
         if (!controller.signal.aborted) {
           setLoading(false);
         }
-      });
+      }
+    }
+
+    void loadMembers();
 
     return () => {
       controller.abort();
     };
-  }, [search, type, status, page, reloadKey]);
+  }, [search, type, status, page, limit, reloadKey]);
 
-  function handleSearch() {
-    setLoading(true);
+  const handleSearch = useCallback(() => {
+    const nextSearch = searchInput.trim();
+    const nextType = typeInput;
+    const nextStatus = statusInput;
+
+    const unchanged =
+      nextSearch === search && nextType === type && nextStatus === status;
+
     setError("");
-    setSearch(searchInput.trim());
-    setType(typeInput);
-    setStatus(statusInput);
+    setLoading(true);
+
+    if (unchanged && page === 1) {
+      setReloadKey((current) => current + 1);
+      return;
+    }
+
+    setSearch(nextSearch);
+    setType(nextType);
+    setStatus(nextStatus);
     setPage(1);
-    setReloadKey((current) => current + 1);
-  }
+  }, [searchInput, typeInput, statusInput, search, type, status, page]);
 
-  function handleReset() {
-    setLoading(true);
-    setError("");
+  const handleReset = useCallback(() => {
     setSearchInput("");
     setTypeInput("");
     setStatusInput("");
+
+    setError("");
+    setLoading(true);
+
+    const unchanged = search === "" && type === "" && status === "";
+
+    if (unchanged && page === 1) {
+      setReloadKey((current) => current + 1);
+      return;
+    }
+
     setSearch("");
     setType("");
     setStatus("");
     setPage(1);
-    setReloadKey((current) => current + 1);
-  }
+  }, [search, type, status, page]);
 
-  function handlePageChange(nextPage: number) {
-    if (nextPage === page) return;
+  const handlePageChange = useCallback(
+    (nextPage: number) => {
+      if (!Number.isSafeInteger(nextPage)) return;
+      if (nextPage < 1 || nextPage === page) return;
 
-    const maxPage = data?.totalPages ?? 1;
+      const maxPage = data?.totalPages ?? 1;
 
-    if (nextPage < 1 || nextPage > maxPage) return;
+      if (nextPage > maxPage) return;
 
+      setLoading(true);
+      setError("");
+      setPage(nextPage);
+    },
+    [page, data],
+  );
+
+  const handleLimitChange = useCallback(
+    (nextLimit: number) => {
+      if (!isValidPageSize(nextLimit) || nextLimit === limit) return;
+
+      setLoading(true);
+      setError("");
+      setLimit(nextLimit);
+      setPage(1);
+    },
+    [limit],
+  );
+
+  const handleRefresh = useCallback(() => {
     setLoading(true);
     setError("");
-    setPage(nextPage);
-  }
-
-  function handleRefresh() {
-    setLoading(true);
-    setError("");
     setReloadKey((current) => current + 1);
-  }
+  }, []);
 
   return {
     searchInput,
@@ -134,9 +180,11 @@ export function useAdminMembers() {
     loading,
     error,
     total: data?.total ?? 0,
+    limit,
     handleSearch,
     handleReset,
     handlePageChange,
+    handleLimitChange,
     handleRefresh,
   };
 }

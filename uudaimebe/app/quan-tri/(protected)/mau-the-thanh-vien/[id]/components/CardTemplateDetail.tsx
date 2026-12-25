@@ -277,14 +277,16 @@ export default function CardTemplateDetail({ id }: Props) {
       />
 
       <CardTemplateImages
+        key={`images-${template.id}`}
         templateId={template.id}
+        templateSlug={template.slug}
         initialCardImage={template.anh_the}
         initialCoverImage={template.anh_bia}
         onUpdated={handleImagesUpdated}
       />
 
       <CardTemplateProducts
-        key={template.id}
+        key={`products-${template.id}-${reloadKey}`}
         templateId={template.id}
         initialProducts={products}
         onUpdated={handleProductsUpdated}

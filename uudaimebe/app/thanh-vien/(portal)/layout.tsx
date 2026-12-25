@@ -23,8 +23,8 @@ const MEMBER_NAVIGATION = [
     icon: "▤",
   },
   {
-    label: "Quà tặng & vận chuyển",
-    href: "/thanh-vien/van-chuyen",
+    label: "Đơn giao hàng",
+    href: "/thanh-vien/don-giao-hang",
     icon: "♧",
   },
   {
@@ -41,18 +41,14 @@ type MemberLayoutProps = {
 function MemberLayoutFallback() {
   return (
     <div className="min-h-screen bg-[#FFF7FA]">
-      <div className="h-[72px] animate-pulse border-b border-pink-100 bg-white" />
+      <div className="h-[68px] animate-pulse border-b border-pink-100 bg-white" />
 
-      <main className="mx-auto max-w-[1440px] px-4 py-8 sm:px-6 lg:px-10">
-        <div className="mb-6 space-y-3">
-          <div className="h-4 w-48 animate-pulse rounded bg-pink-100" />
-          <div className="h-8 w-64 animate-pulse rounded bg-pink-100" />
-          <div className="h-4 w-80 max-w-full animate-pulse rounded bg-pink-50" />
-        </div>
+      <main className="mx-auto max-w-[1440px] px-3 py-5 sm:px-6 sm:py-8 lg:px-8">
+        <div className="mb-5 h-4 w-48 animate-pulse rounded bg-pink-100" />
 
-        <div className="grid grid-cols-1 gap-6 lg:grid-cols-[260px_minmax(0,1fr)]">
-          <div className="h-64 animate-pulse rounded-2xl border border-pink-100 bg-white" />
-          <div className="min-h-[400px] animate-pulse rounded-2xl border border-pink-100 bg-white" />
+        <div className="grid grid-cols-1 gap-4 lg:grid-cols-[250px_minmax(0,1fr)] lg:gap-6">
+          <div className="h-20 animate-pulse rounded-2xl bg-white lg:h-80" />
+          <div className="min-h-[400px] animate-pulse rounded-2xl bg-white" />
         </div>
       </main>
     </div>
@@ -66,75 +62,72 @@ async function MemberLayoutContent({ children }: MemberLayoutProps) {
     redirect("/thanh-vien/dang-nhap");
   }
 
-  const memberName = member.ho_ten || "Thành viên";
-  const memberInitial = memberName.trim().charAt(0).toUpperCase() || "T";
+  const memberName = member.ho_ten?.trim() || "Thành viên";
+  const memberInitial = memberName.charAt(0).toUpperCase() || "T";
 
   return (
     <div className="min-h-screen bg-[#FFF7FA]">
       <HomeHeader />
 
-      <main className="mx-auto min-h-[650px] max-w-[1440px] px-4 py-6 sm:px-6 sm:py-8 lg:px-10">
-        <div className="mb-6">
-          <p className="text-sm font-medium text-[#A58B97]">
+      <main className="mx-auto min-h-[650px] w-full max-w-[1440px] px-3 py-5 sm:px-6 sm:py-8 lg:px-8 lg:py-9">
+        <div className="mb-4 sm:mb-6">
+          <p className="text-[10px] font-bold uppercase tracking-[0.16em] text-[#B28A9B] sm:text-xs">
             ƯU ĐÃI MẸ BÉ / KHU VỰC THÀNH VIÊN
           </p>
-
-          <h1 className="mt-2 text-2xl font-extrabold text-[#A91F55] sm:text-3xl">
-            Xin chào, {memberName}!
-          </h1>
-
-          <p className="mt-2 text-sm text-[#8B707C]">
-            Quản lý thông tin cá nhân và khám phá các quyền lợi thành viên của
-            bạn.
+          <p className="mt-1 text-xs text-[#9A7D89] sm:text-sm">
+            Quản lý tài khoản và quyền lợi thành viên của bạn.
           </p>
         </div>
 
-        <div className="grid grid-cols-1 items-start gap-6 lg:grid-cols-[260px_minmax(0,1fr)]">
-          <aside className="overflow-hidden rounded-2xl border border-pink-100 bg-white shadow-sm">
-            <div className="border-b border-pink-100 bg-gradient-to-r from-[#FFF0F5] to-white p-5">
-              <div className="flex items-center gap-3">
-                <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-[#FCE1EC] text-lg font-extrabold text-[#D7407A]">
-                  {memberInitial}
-                </div>
+        <div className="grid min-w-0 grid-cols-1 items-start gap-4 lg:grid-cols-[250px_minmax(0,1fr)] lg:gap-6">
+          <aside className="min-w-0 overflow-hidden rounded-2xl border border-[#F2E4EA] bg-white shadow-sm">
+            <div className="flex items-center gap-3 border-b border-pink-100 bg-gradient-to-r from-[#FFF0F5] to-white p-4 sm:p-5">
+              <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-[#FCE1EC] text-lg font-extrabold text-[#D7407A] sm:h-12 sm:w-12">
+                {memberInitial}
+              </div>
 
-                <div className="min-w-0">
-                  <p className="truncate font-bold text-[#49343D]">
-                    {memberName}
-                  </p>
-
-                  <p className="mt-1 text-xs font-medium text-[#D7407A]">
-                    Thành viên Cộng Đồng Bầu
-                  </p>
-                </div>
+              <div className="min-w-0">
+                <p className="truncate text-sm font-bold text-[#49343D] sm:text-base">
+                  {memberName}
+                </p>
+                <p className="mt-1 text-[11px] font-medium text-[#D7407A] sm:text-xs">
+                  Thành viên Cộng Đồng Bầu
+                </p>
               </div>
             </div>
 
-            <nav className="p-3">
-              <p className="mb-2 px-3 py-2 text-[11px] font-bold uppercase tracking-wider text-[#B99BA8]">
+            <nav className="p-2.5 sm:p-3">
+              <p className="mb-2 hidden px-3 py-2 text-[11px] font-bold uppercase tracking-wider text-[#B99BA8] lg:block">
                 Tài khoản của tôi
               </p>
 
-              <div className="flex flex-col gap-1">
+              <div className="flex gap-2 overflow-x-auto pb-1 lg:flex-col lg:overflow-visible lg:pb-0">
                 {MEMBER_NAVIGATION.map((item) => (
                   <Link
                     key={item.href}
                     href={item.href}
-                    className="flex items-center gap-3 rounded-xl px-3 py-3 text-sm font-medium text-[#745B67] transition hover:bg-[#FFF0F5] hover:text-[#D7407A]"
+                    aria-current={
+                      item.href === "/thanh-vien" ? "page" : undefined
+                    }
+                    className={`flex min-h-10 shrink-0 items-center gap-2.5 rounded-xl px-3 py-2.5 text-xs font-semibold transition sm:text-sm lg:w-full ${
+                      item.href === "/thanh-vien"
+                        ? "bg-[#FFF0F5] text-[#D7407A]"
+                        : "text-[#745B67] hover:bg-[#FFF0F5] hover:text-[#D7407A]"
+                    }`}
                   >
-                    <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-[#FFF0F5] text-lg text-[#D7407A]">
+                    <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-[#FFF0F5] text-base text-[#D7407A]">
                       {item.icon}
                     </span>
-
                     <span>{item.label}</span>
                   </Link>
                 ))}
               </div>
             </nav>
 
-            <div className="border-t border-pink-100 p-4">
+            <div className="hidden border-t border-pink-100 p-3 lg:block">
               <Link
                 href="/"
-                className="flex items-center gap-2 px-2 py-2 text-sm font-medium text-[#9A7D89] transition hover:text-[#D7407A]"
+                className="flex items-center gap-2 rounded-xl px-3 py-2 text-sm font-medium text-[#9A7D89] transition hover:bg-[#FFF7FA] hover:text-[#D7407A]"
               >
                 <span>←</span>
                 <span>Quay về trang chủ</span>
@@ -142,9 +135,17 @@ async function MemberLayoutContent({ children }: MemberLayoutProps) {
             </div>
           </aside>
 
-          <section className="min-w-0 rounded-2xl border border-pink-100 bg-white p-4 shadow-sm sm:p-6 lg:p-8">
-            {children}
-          </section>
+          <section className="min-w-0">{children}</section>
+        </div>
+
+        <div className="mt-4 lg:hidden">
+          <Link
+            href="/"
+            className="inline-flex items-center gap-2 px-1 py-2 text-xs font-medium text-[#9A7D89] hover:text-[#D7407A]"
+          >
+            <span>←</span>
+            Quay về trang chủ
+          </Link>
         </div>
       </main>
 

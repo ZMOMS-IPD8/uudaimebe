@@ -13,11 +13,18 @@ type ApiResponse = {
   message?: string;
 };
 
+const PAGE_SIZE_OPTIONS = [10, 20, 50, 100] as const;
+const DEFAULT_PAGE_SIZE = 10;
+
+function isValidPageSize(value: number) {
+  return PAGE_SIZE_OPTIONS.some((size) => size === value);
+}
+
 export function useAdminCardTemplates() {
   const [data, setData] = useState<AdminCardTemplateListResponse>({
     rows: [],
     page: 1,
-    limit: 10,
+    limit: DEFAULT_PAGE_SIZE,
     total: 0,
     totalPages: 0,
   });
@@ -25,15 +32,17 @@ export function useAdminCardTemplates() {
   const [search, setSearch] = useState("");
   const [status, setStatus] = useState<TemplateStatusFilter>("all");
   const [page, setPage] = useState(1);
+  const [limit, setLimit] = useState(DEFAULT_PAGE_SIZE);
+
   const [refreshKey, setRefreshKey] = useState(0);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
 
   const fetchTemplates = useCallback(
-    async (signal?: AbortSignal) => {
+    async (signal: AbortSignal) => {
       const params = new URLSearchParams({
         page: String(page),
-        limit: String(data.limit),
+        limit: String(limit),
       });
 
       if (search.trim()) {
@@ -52,6 +61,9 @@ export function useAdminCardTemplates() {
           method: "GET",
           credentials: "same-origin",
           cache: "no-store",
+          headers: {
+            Accept: "application/json",
+          },
           signal,
         },
       );
@@ -64,57 +76,103 @@ export function useAdminCardTemplates() {
 
       return result.data;
     },
-    [page, data.limit, search, status],
+    [page, limit, search, status],
   );
 
   useEffect(() => {
     const controller = new AbortController();
-    let active = true;
 
-    fetchTemplates(controller.signal)
-      .then((result) => {
-        if (!active) return;
+    async function loadTemplates() {
+      try {
+        const result = await fetchTemplates(controller.signal);
+
+        if (controller.signal.aborted) return;
+
         setData(result);
         setError("");
-      })
-      .catch((err: unknown) => {
-        if (!active || controller.signal.aborted) return;
+      } catch (err) {
+        if (controller.signal.aborted) return;
 
         setError(
-          err instanceof Error ? err.message : "Đã xảy ra lỗi khi tải dữ liệu.",
+          err instanceof Error
+            ? err.message
+            : "Đã xảy ra lỗi khi tải danh sách mẫu thẻ.",
         );
-      })
-      .finally(() => {
-        if (active) {
+      } finally {
+        if (!controller.signal.aborted) {
           setLoading(false);
         }
-      });
+      }
+    }
+
+    void loadTemplates();
 
     return () => {
-      active = false;
       controller.abort();
     };
   }, [fetchTemplates, refreshKey]);
 
-  const handleSearch = useCallback((value: string) => {
-    setSearch(value);
-    setPage(1);
-    setLoading(true);
-  }, []);
+  const handleSearch = useCallback(
+    (value: string) => {
+      const nextSearch = value.trim();
 
-  const handleStatusChange = useCallback((value: TemplateStatusFilter) => {
-    setStatus(value);
-    setPage(1);
-    setLoading(true);
-  }, []);
+      setError("");
+      setLoading(true);
 
-  const handlePageChange = useCallback((value: number) => {
-    setPage(value);
-    setLoading(true);
-  }, []);
+      if (nextSearch === search && page === 1) {
+        setRefreshKey((current) => current + 1);
+        return;
+      }
+
+      setSearch(nextSearch);
+      setPage(1);
+    },
+    [search, page],
+  );
+
+  const handleStatusChange = useCallback(
+    (value: TemplateStatusFilter) => {
+      setError("");
+      setLoading(true);
+
+      if (value === status && page === 1) {
+        setRefreshKey((current) => current + 1);
+        return;
+      }
+
+      setStatus(value);
+      setPage(1);
+    },
+    [status, page],
+  );
+
+  const handlePageChange = useCallback(
+    (value: number) => {
+      if (!Number.isSafeInteger(value)) return;
+      if (value < 1 || value > data.totalPages || value === page) return;
+
+      setError("");
+      setLoading(true);
+      setPage(value);
+    },
+    [page, data.totalPages],
+  );
+
+  const handleLimitChange = useCallback(
+    (value: number) => {
+      if (!isValidPageSize(value) || value === limit) return;
+
+      setError("");
+      setLoading(true);
+      setLimit(value);
+      setPage(1);
+    },
+    [limit],
+  );
 
   const handleRefresh = useCallback(() => {
     setLoading(true);
+    setError("");
     setRefreshKey((current) => current + 1);
   }, []);
 
@@ -123,11 +181,13 @@ export function useAdminCardTemplates() {
     search,
     status,
     page,
+    limit,
     loading,
     error,
     handleSearch,
     handleStatusChange,
     handlePageChange,
+    handleLimitChange,
     handleRefresh,
   };
 }

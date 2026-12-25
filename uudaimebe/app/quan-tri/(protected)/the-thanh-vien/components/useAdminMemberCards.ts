@@ -10,7 +10,12 @@ import type {
   MemberCardTemplateOption,
 } from "./member-card-types";
 
-const PAGE_LIMIT = 20;
+const PAGE_SIZE_OPTIONS = [10, 20, 50, 100] as const;
+const DEFAULT_PAGE_SIZE = 10;
+
+function isValidPageSize(value: number) {
+  return PAGE_SIZE_OPTIONS.some((size) => size === value);
+}
 
 export function useAdminMemberCards() {
   const [searchInput, setSearchInput] = useState("");
@@ -29,6 +34,7 @@ export function useAdminMemberCards() {
 
   const [templates, setTemplates] = useState<MemberCardTemplateOption[]>([]);
   const [page, setPage] = useState(1);
+  const [limit, setLimit] = useState(DEFAULT_PAGE_SIZE);
   const [listData, setListData] = useState<MemberCardListData | null>(null);
 
   const [loading, setLoading] = useState(true);
@@ -47,7 +53,7 @@ export function useAdminMemberCards() {
   const [actionMessage, setActionMessage] = useState("");
 
   useEffect(() => {
-    let cancelled = false;
+    const controller = new AbortController();
 
     async function loadTemplates() {
       try {
@@ -61,10 +67,12 @@ export function useAdminMemberCards() {
           `/api/quan-tri/mau-the-thanh-vien?${params.toString()}`,
           {
             method: "GET",
+            credentials: "same-origin",
             cache: "no-store",
             headers: {
               Accept: "application/json",
             },
+            signal: controller.signal,
           },
         );
 
@@ -75,11 +83,11 @@ export function useAdminMemberCards() {
           throw new Error(result.message || "Không thể tải danh sách mẫu thẻ.");
         }
 
-        if (!cancelled) {
-          setTemplates(result.data.rows);
-        }
+        if (controller.signal.aborted) return;
+
+        setTemplates(result.data.rows);
       } catch {
-        if (!cancelled) {
+        if (!controller.signal.aborted) {
           setTemplates([]);
         }
       }
@@ -88,34 +96,36 @@ export function useAdminMemberCards() {
     void loadTemplates();
 
     return () => {
-      cancelled = true;
+      controller.abort();
     };
   }, []);
 
   useEffect(() => {
-    let cancelled = false;
-
-    const params = new URLSearchParams({
-      search,
-      soDienThoai: phone,
-      trangThai: status,
-      mauTheId: templateId,
-      tuNgayKichHoat: activatedFrom,
-      denNgayKichHoat: activatedTo,
-      page: String(page),
-      limit: String(PAGE_LIMIT),
-    });
+    const controller = new AbortController();
 
     async function loadMemberCards() {
       try {
+        const params = new URLSearchParams({
+          search,
+          soDienThoai: phone,
+          trangThai: status,
+          mauTheId: templateId,
+          tuNgayKichHoat: activatedFrom,
+          denNgayKichHoat: activatedTo,
+          page: String(page),
+          limit: String(limit),
+        });
+
         const response = await fetch(
           `/api/quan-tri/the-thanh-vien?${params.toString()}`,
           {
             method: "GET",
+            credentials: "same-origin",
             cache: "no-store",
             headers: {
               Accept: "application/json",
             },
+            signal: controller.signal,
           },
         );
 
@@ -128,12 +138,12 @@ export function useAdminMemberCards() {
           );
         }
 
-        if (cancelled) return;
+        if (controller.signal.aborted) return;
 
         setListData(result.data);
         setError("");
       } catch (err) {
-        if (cancelled) return;
+        if (controller.signal.aborted) return;
 
         setError(
           err instanceof Error
@@ -141,7 +151,7 @@ export function useAdminMemberCards() {
             : "Không thể tải danh sách thẻ thành viên.",
         );
       } finally {
-        if (!cancelled) {
+        if (!controller.signal.aborted) {
           setLoading(false);
         }
       }
@@ -150,7 +160,7 @@ export function useAdminMemberCards() {
     void loadMemberCards();
 
     return () => {
-      cancelled = true;
+      controller.abort();
     };
   }, [
     search,
@@ -160,6 +170,7 @@ export function useAdminMemberCards() {
     activatedFrom,
     activatedTo,
     page,
+    limit,
     reloadKey,
   ]);
 
@@ -193,13 +204,13 @@ export function useAdminMemberCards() {
       nextActivatedFrom === activatedFrom &&
       nextActivatedTo === activatedTo;
 
+    setLoading(true);
+
     if (unchanged && page === 1) {
-      setLoading(true);
       setReloadKey((current) => current + 1);
       return;
     }
 
-    setLoading(true);
     setPage(1);
     setSearch(nextSearch);
     setPhone(nextPhone);
@@ -235,6 +246,7 @@ export function useAdminMemberCards() {
     setActionError("");
     setActionMessage("");
     setSelectedCard(null);
+    setLoading(true);
 
     const unchanged =
       !search &&
@@ -245,12 +257,10 @@ export function useAdminMemberCards() {
       !activatedTo;
 
     if (unchanged && page === 1) {
-      setLoading(true);
       setReloadKey((current) => current + 1);
       return;
     }
 
-    setLoading(true);
     setPage(1);
     setSearch("");
     setPhone("");
@@ -269,6 +279,7 @@ export function useAdminMemberCards() {
     try {
       const response = await fetch(`/api/quan-tri/the-thanh-vien/${card.id}`, {
         method: "GET",
+        credentials: "same-origin",
         cache: "no-store",
         headers: {
           Accept: "application/json",
@@ -317,6 +328,7 @@ export function useAdminMemberCards() {
           `/api/quan-tri/the-thanh-vien/${selectedCard.id}`,
           {
             method: "PATCH",
+            credentials: "same-origin",
             headers: {
               "Content-Type": "application/json",
               Accept: "application/json",
@@ -362,16 +374,34 @@ export function useAdminMemberCards() {
 
   const handlePageChange = useCallback(
     (nextPage: number) => {
+      if (!Number.isSafeInteger(nextPage)) return;
       if (!listData) return;
       if (nextPage < 1 || nextPage > listData.totalPages) return;
+      if (nextPage === page) return;
 
       setLoading(true);
-      setPage(nextPage);
+      setError("");
       setSelectedCard(null);
       setActionError("");
       setActionMessage("");
+      setPage(nextPage);
     },
-    [listData],
+    [listData, page],
+  );
+
+  const handleLimitChange = useCallback(
+    (nextLimit: number) => {
+      if (!isValidPageSize(nextLimit) || nextLimit === limit) return;
+
+      setLoading(true);
+      setError("");
+      setSelectedCard(null);
+      setActionError("");
+      setActionMessage("");
+      setLimit(nextLimit);
+      setPage(1);
+    },
+    [limit],
   );
 
   const handleRefresh = useCallback(() => {
@@ -414,6 +444,7 @@ export function useAdminMemberCards() {
     handleCloseDetail,
     handleCancel,
     handlePageChange,
+    handleLimitChange,
     handleRefresh,
   };
 }
